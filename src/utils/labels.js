@@ -21,7 +21,7 @@ export const GENDERS = { male: 'ذكر', female: 'أنثى' };
 
 export const IDENTITY_TYPES = { national_id: 'بطاقة وطنية', passport: 'جواز سفر' };
 
-export const BRANCH_STATUSES = { active: 'نشط', inactive: 'غير نشط' };
+export const BRANCH_STATUSES = { active: 'نشط', inactive: 'غير نشط', suspended: 'موقوف' };
 
 export const VEHICLE_TYPES = {
   truck: 'شاحنة',

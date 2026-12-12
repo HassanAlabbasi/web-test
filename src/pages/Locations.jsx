@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useFetch, pageOf } from '../hooks/useFetch';
 import { employeesApi, locationsApi, usersApi } from '../api/endpoints';
 import { Empty, ErrorBox, Field, Modal, Select, Spinner, optionsFrom, optionsFromList } from '../components/ui';
-import { BRANCH_STATUSES, fmtMoney, label } from '../utils/labels';
+import { BRANCH_STATUSES, fmtMoney, label, statusBadgeClass } from '../utils/labels';
 
 const TABS = [
   { key: 'branches', text: 'الفروع' },
@@ -97,7 +97,7 @@ function BranchesTab() {
         renderRow={(b) => (
           <tr key={b.id}>
             <td>{b.name}</td>
-            <td><span className={`badge ${b.status === 'active' ? 'green' : 'gray'}`}>{label(BRANCH_STATUSES, b.status)}</span></td>
+            <td><span className={`badge ${statusBadgeClass(b.status)}`}>{label(BRANCH_STATUSES, b.status)}</span></td>
             <td>{cities.byId.get(b.city_id)?.name_ar || `#${b.city_id}`}</td>
             <td>{b.district_id ? (districtById.get(b.district_id)?.name_ar || `#${b.district_id}`) : '—'}</td>
             <td>{b.delivery_price != null ? fmtMoney(b.delivery_price) : '—'}</td>

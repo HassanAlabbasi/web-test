@@ -154,6 +154,7 @@ export default function Users() {
           districts={districtItems}
           onClose={() => setDetailUser(null)}
           onChanged={() => list.reload()}
+          onEdit={(u) => { setDetailUser(null); setEditUser(u); }}
         />
       )}
     </div>
@@ -161,7 +162,7 @@ export default function Users() {
 }
 
 /* ------------------------------ Detail ------------------------------ */
-function UserDetailModal({ userId, cities, districts, onClose, onChanged }) {
+function UserDetailModal({ userId, cities, districts, onClose, onChanged, onEdit }) {
   const detail = useFetch(() => usersApi.get(userId), [userId]);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
@@ -173,6 +174,14 @@ function UserDetailModal({ userId, cities, districts, onClose, onChanged }) {
   const act = async (fn, okMsg) => {
     setBusy(true); setActionError(null); setNotice(null);
     try { await fn(); setNotice(okMsg); onChanged(); detail.reload(); }
+    catch (err) { setActionError(err); }
+    finally { setBusy(false); }
+  };
+
+  const remove = async () => {
+    if (!window.confirm(`حذف المستخدم ${user.full_name} نهائياً؟ لا يمكن التراجع عن هذا الإجراء.`)) return;
+    setBusy(true); setActionError(null);
+    try { await usersApi.remove(user.id); onChanged(); onClose(); }
     catch (err) { setActionError(err); }
     finally { setBusy(false); }
   };
@@ -231,6 +240,8 @@ function UserDetailModal({ userId, cities, districts, onClose, onChanged }) {
             {user.status !== 'active'
               ? <button className="btn teal" disabled={busy} onClick={() => act(() => usersApi.activate(user.id), `تم تفعيل حساب ${user.full_name}`)}>تفعيل الحساب</button>
               : <button className="btn danger" disabled={busy} onClick={() => act(() => usersApi.suspend(user.id), `تم إيقاف حساب ${user.full_name}`)}>إيقاف الحساب</button>}
+            <button className="btn" disabled={busy} onClick={() => onEdit(user)}>تعديل</button>
+            <button className="btn danger" disabled={busy} onClick={remove}>حذف المستخدم</button>
             <button className="btn" onClick={onClose}>إغلاق</button>
           </div>
         </>
