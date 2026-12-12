@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useFetch, pageOf } from '../hooks/useFetch';
-import { customersApi, locationsApi, usersApi } from '../api/endpoints';
+import { customersApi, fetchAllDistricts, locationsApi, usersApi } from '../api/endpoints';
 import { imageUrl } from '../api/client';
 import { Empty, ErrorBox, Field, Modal, Pagination, Select, Spinner, optionsFrom, optionsFromList } from '../components/ui';
 import { GENDERS, IDENTITY_TYPES, ROLES, USER_STATUSES, fmtDate, fmtDateTime, label, statusBadgeClass } from '../utils/labels';
@@ -46,7 +46,7 @@ export default function Users() {
 
   const list = useFetch(() => usersApi.list(page, 50), [page]);
   const cities = useFetch(() => locationsApi.cities(1, 100));
-  const districts = useFetch(() => locationsApi.districts(1, 100));
+  const districts = useFetch(() => fetchAllDistricts());
   const { items, meta } = pageOf(list.data);
   const cityItems = pageOf(cities.data).items;
   const districtItems = pageOf(districts.data).items;
@@ -133,7 +133,6 @@ export default function Users() {
       {showCreate && (
         <CreateUserModal
           cities={cityItems}
-          districts={districtItems}
           onClose={() => setShowCreate(false)}
           onDone={(msg) => { setShowCreate(false); setNotice(msg || 'تم إنشاء المستخدم بنجاح'); list.reload(); }}
         />
@@ -142,7 +141,6 @@ export default function Users() {
         <EditUserModal
           user={editUser}
           cities={cityItems}
-          districts={districtItems}
           onClose={() => setEditUser(null)}
           onDone={(msg) => { setEditUser(null); setNotice(msg || 'تم تحديث المستخدم بنجاح'); list.reload(); }}
         />
@@ -251,9 +249,15 @@ function UserDetailModal({ userId, cities, districts, onClose, onChanged, onEdit
 }
 
 /* ------------------------------ Address fields (customer role) ------------------------------ */
-function AddressFields({ address, setAddress, cities, districts, errors }) {
+function AddressFields({ address, setAddress, cities, errors }) {
   const set = (k) => (e) => setAddress((a) => ({ ...a, [k]: e.target.value, ...(k === 'city_id' ? { district_id: '' } : {}) }));
-  const cityDistricts = districts.filter((d) => String(d.city_id) === String(address.city_id));
+  // Districts come from the server filtered by the chosen city — never
+  // from a client-side filter over the first page (333 rows, cap 100).
+  const cityDistrictsFetch = useFetch(
+    () => (address.city_id ? locationsApi.districts(1, 100, Number(address.city_id)) : Promise.resolve({ data: [] })),
+    [address.city_id],
+  );
+  const cityDistricts = pageOf(cityDistrictsFetch.data).items;
   return (
     <>
       <h3 style={{ gridColumn: '1 / -1', marginBottom: 0 }}>عنوان العميل</h3>
@@ -274,7 +278,7 @@ function AddressFields({ address, setAddress, cities, districts, errors }) {
 }
 
 /* ------------------------------ Create ------------------------------ */
-function CreateUserModal({ cities, districts, onClose, onDone }) {
+function CreateUserModal({ cities, onClose, onDone }) {
   const [form, setForm] = useState({
     full_name: '', phone: '', password: '', password_confirmation: '',
     gender: 'male', status: 'active', role: 'customer',
@@ -354,7 +358,7 @@ function CreateUserModal({ cities, districts, onClose, onDone }) {
             <input name="identity_back_image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setBack(e.target.files[0] || null)} required />
           </Field>
           {form.role === 'customer' && (
-            <AddressFields address={address} setAddress={setAddress} cities={cities} districts={districts} errors={errors} />
+            <AddressFields address={address} setAddress={setAddress} cities={cities} errors={errors} />
           )}
         </div>
         <div className="btn-row" style={{ marginTop: 8 }}>
@@ -367,7 +371,7 @@ function CreateUserModal({ cities, districts, onClose, onDone }) {
 }
 
 /* ------------------------------ Edit ------------------------------ */
-function EditUserModal({ user, cities, districts, onClose, onDone }) {
+function EditUserModal({ user, cities, onClose, onDone }) {
   const [form, setForm] = useState({
     full_name: user.full_name || '', phone: user.phone || '', password: '',
     gender: user.gender || 'male', status: user.status || 'active', role: user.role || 'customer',
@@ -449,7 +453,7 @@ function EditUserModal({ user, cities, districts, onClose, onDone }) {
             <input name="identity_back_image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setBack(e.target.files[0] || null)} />
           </Field>
           {form.role === 'customer' && (
-            <AddressFields address={address} setAddress={setAddress} cities={cities} districts={districts} errors={errors} />
+            <AddressFields address={address} setAddress={setAddress} cities={cities} errors={errors} />
           )}
         </div>
         <div className="btn-row" style={{ marginTop: 8 }}>

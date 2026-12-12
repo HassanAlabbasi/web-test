@@ -48,7 +48,7 @@ export const locationsApi = {
   createCity: (body) => api('/cities', { method: 'POST', body }),
   updateCity: (id, body) => api(`/cities/${id}`, { method: 'PATCH', body }),
   removeCity: (id) => api(`/cities/${id}`, { method: 'DELETE' }),
-  districts: (page = 1, perPage = 100) => api(`/districts${qs({ page, per_page: perPage })}`),
+  districts: (page = 1, perPage = 100, cityId = null) => api(`/districts${qs({ page, per_page: perPage, city_id: cityId })}`),
   createDistrict: (body) => api('/districts', { method: 'POST', body }),
   updateDistrict: (id, body) => api(`/districts/${id}`, { method: 'PATCH', body }),
   removeDistrict: (id) => api(`/districts/${id}`, { method: 'DELETE' }),
@@ -57,6 +57,22 @@ export const locationsApi = {
   updatePrice: (id, body) => api(`/prices/${id}`, { method: 'PATCH', body }),
   removePrice: (id) => api(`/prices/${id}`, { method: 'DELETE' }),
 };
+
+// Districts are capped at 100 rows/page server-side (333 rows total),
+// so any display that needs names from any city must page through
+// them all instead of filtering the first page client-side.
+export async function fetchAllDistricts() {
+  const all = [];
+  let page = 1;
+  for (;;) {
+    const res = await locationsApi.districts(page, 100);
+    const items = res.data || [];
+    all.push(...items);
+    if (items.length < 100 || all.length >= (res.meta?.total ?? all.length)) break;
+    page += 1;
+  }
+  return { data: all, meta: { total: all.length } };
+}
 
 // ---------- admin: fleet ----------
 export const fleetApi = {

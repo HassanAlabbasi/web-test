@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useFetch, pageOf } from '../hooks/useFetch';
-import { employeesApi, locationsApi, usersApi } from '../api/endpoints';
+import { employeesApi, fetchAllDistricts, locationsApi, usersApi } from '../api/endpoints';
 import { Empty, ErrorBox, Field, Modal, Select, Spinner, optionsFrom, optionsFromList } from '../components/ui';
 import { BRANCH_STATUSES, fmtMoney, label, statusBadgeClass } from '../utils/labels';
 
@@ -66,7 +66,7 @@ function CrudShell({ title, addLabel, list, columns, renderRow, onAdd, notice, s
 function BranchesTab() {
   const list = useFetch(() => locationsApi.branches(1, 100));
   const cities = useCities();
-  const districts = useFetch(() => locationsApi.districts(1, 100));
+  const districts = useFetch(() => fetchAllDistricts());
   const employees = useFetch(() => employeesApi.list(1, 100));
   const users = useFetch(() => usersApi.list(1, 100));
   const [form, setForm] = useState(null); // null | {} new | branch edit
@@ -116,7 +116,6 @@ function BranchesTab() {
         <BranchForm
           branch={form.id ? form : null}
           cities={cities.items}
-          districts={pageOf(districts.data).items}
           employees={pageOf(employees.data).items}
           empName={empName}
           onClose={() => setForm(null)}
@@ -127,7 +126,7 @@ function BranchesTab() {
   );
 }
 
-function BranchForm({ branch, cities, districts, employees, empName, onClose, onDone }) {
+function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
   const [f, setF] = useState({
     name: branch?.name || '',
     status: branch?.status || 'active',
@@ -143,7 +142,13 @@ function BranchForm({ branch, cities, districts, employees, empName, onClose, on
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value, ...(k === 'city_id' ? { district_id: '' } : {}) }));
-  const cityDistricts = districts.filter((d) => String(d.city_id) === String(f.city_id));
+  // Districts come from the server filtered by the chosen city — never
+  // from a client-side filter over the first page (333 rows, cap 100).
+  const cityDistrictsFetch = useFetch(
+    () => (f.city_id ? locationsApi.districts(1, 100, Number(f.city_id)) : Promise.resolve({ data: [] })),
+    [f.city_id],
+  );
+  const cityDistricts = pageOf(cityDistrictsFetch.data).items;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -250,8 +255,14 @@ function CitiesTab() {
 
 /* ------------------------------ Districts ------------------------------ */
 function DistrictsTab() {
-  const list = useFetch(() => locationsApi.districts(1, 100));
   const cities = useCities();
+  const [cityId, setCityId] = useState('');
+  // Server-side filter: a city has at most 31 districts, so one
+  // filtered page is complete. "All cities" pages through everything.
+  const list = useFetch(
+    () => (cityId ? locationsApi.districts(1, 100, Number(cityId)) : fetchAllDistricts()),
+    [cityId],
+  );
   const [form, setForm] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
@@ -263,6 +274,14 @@ function DistrictsTab() {
   };
   return (
     <>
+      <div className="toolbar" style={{ marginBottom: 12 }}>
+        <Field label="المدينة">
+          <Select
+            name="city_id" value={cityId} onChange={(e) => setCityId(e.target.value)} placeholder="كل المدن"
+            options={[{ value: '', label: 'كل المدن' }, ...optionsFromList(cities.items, 'id', (c) => c.name_ar)]}
+          />
+        </Field>
+      </div>
       <CrudShell
         addLabel="+ حي جديد" list={list} notice={notice} setNotice={setNotice} actionError={actionError}
         onAdd={() => setForm({})}
