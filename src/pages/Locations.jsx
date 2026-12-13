@@ -364,12 +364,11 @@ function PricesTab() {
       <CrudShell
         addLabel="+ سعر شحن جديد" list={list} notice={notice} setNotice={setNotice} actionError={actionError}
         onAdd={() => setForm({})}
-        columns={['من مدينة', 'إلى مدينة', 'السعر الأساسي', 'السعر لكل كغ إضافي']}
+        columns={['من مدينة', 'إلى مدينة', 'السعر لكل كغ']}
         renderRow={(p) => (
           <tr key={p.id}>
             <td>{cities.byId.get(p.source_city_id)?.name_ar || `#${p.source_city_id}`}</td>
             <td>{cities.byId.get(p.destination_city_id)?.name_ar || `#${p.destination_city_id}`}</td>
-            <td>{fmtMoney(p.price)}</td>
             <td>{p.price_per_kg != null ? fmtMoney(p.price_per_kg) : '—'}</td>
             <td>
               <div className="btn-row">
@@ -396,7 +395,6 @@ function PriceForm({ price, cities, onClose, onDone }) {
   const [f, setF] = useState({
     source_city_id: price?.source_city_id || '',
     destination_city_id: price?.destination_city_id || '',
-    price: price?.price ?? '',
     price_per_kg: price?.price_per_kg ?? '',
   });
   const [errors, setErrors] = useState(null);
@@ -409,8 +407,7 @@ function PriceForm({ price, cities, onClose, onDone }) {
     const body = {
       source_city_id: Number(f.source_city_id),
       destination_city_id: Number(f.destination_city_id),
-      price: Number(f.price),
-      price_per_kg: f.price_per_kg === '' ? null : Number(f.price_per_kg),
+      price_per_kg: Number(f.price_per_kg),
     };
     try {
       if (price) await locationsApi.updatePrice(price.id, body);
@@ -429,8 +426,7 @@ function PriceForm({ price, cities, onClose, onDone }) {
         <Field label="مدينة الوجهة" name="destination_city_id" errors={errors}>
           <Select name="destination_city_id" value={f.destination_city_id} onChange={set('destination_city_id')} placeholder="اختر…" options={optionsFromList(cities, 'id', (c) => c.name_ar)} />
         </Field>
-        <Field label="السعر الأساسي" name="price" errors={errors}><input name="price" type="number" min="0" step="any" value={f.price} onChange={set('price')} required /></Field>
-        <Field label="السعر لكل كغ إضافي (اختياري)" name="price_per_kg" errors={errors}><input name="price_per_kg" type="number" min="0" step="any" value={f.price_per_kg} onChange={set('price_per_kg')} /></Field>
+        <Field label="السعر لكل كغ" name="price_per_kg" errors={errors}><input name="price_per_kg" type="number" min="0" step="any" value={f.price_per_kg} onChange={set('price_per_kg')} required /></Field>
         <div className="btn-row">
           <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>
           <button type="button" className="btn" onClick={onClose}>إلغاء</button>
