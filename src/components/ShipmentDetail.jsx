@@ -6,11 +6,10 @@ import {
   fmtDateTime, fmtMoney, fmtNum, label, statusBadgeClass,
 } from '../utils/labels';
 
-const TERMINAL = ['delivered', 'cancelled', 'returned'];
-const RETURNABLE = ['at_destination_branch', 'delivery_failed', 'on_hold'];
+const TERMINAL = ['delivered', 'cancelled'];
 
-// Shipment detail with the admin status actions (cancel / hold /
-// resume / return to sender), each shown only in the statuses the
+// Shipment detail with the admin status actions (cancel / uncancel /
+// hold / resume), each shown only in the statuses the
 // backend accepts it from. `shipment` may be a full detail payload
 // or a list row (admin reports) — missing sections are hidden.
 // `onChanged` refreshes the parent list after an action.
@@ -133,7 +132,7 @@ export default function ShipmentDetail({ shipment, onClose, actions = null, onCh
         </>
       )}
 
-      {(nonTerminal || RETURNABLE.includes(s.status)) && (
+      {(nonTerminal || s.status === 'cancelled') && (
         <div style={{ marginTop: 18, borderTop: '1px solid var(--border)', paddingTop: 14 }}>
           <h4 style={{ marginTop: 0 }}>إجراءات الحالة</h4>
           <div className="btn-row">
@@ -149,11 +148,11 @@ export default function ShipmentDetail({ shipment, onClose, actions = null, onCh
                 () => adminShipmentsApi.resume(s.id), 'تم إلغاء التعليق', null,
               )}>إلغاء التعليق</button>
             )}
-            {RETURNABLE.includes(s.status) && (
-              <button className="btn" disabled={busy} onClick={confirmAct(
-                'إرجاع هذه الشحنة إلى المرسل؟ هذه حالة نهائية تُغلق الشحنة.',
-                () => adminShipmentsApi.returnToSender(s.id), 'تم إرجاع الشحنة إلى المرسل', 'returned',
-              )}>إرجاع إلى المرسل</button>
+            {s.status === 'cancelled' && (
+              <button className="btn teal" disabled={busy} onClick={confirmAct(
+                'إلغاء إلغاء هذه الشحنة وإعادتها إلى حالتها السابقة؟',
+                () => adminShipmentsApi.uncancel(s.id), 'تم إلغاء الإلغاء', null,
+              )}>إلغاء الإلغاء</button>
             )}
             {nonTerminal && (
               <button className="btn danger" disabled={busy} onClick={confirmAct(

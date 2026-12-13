@@ -51,10 +51,8 @@ export const SHIPMENT_STATUSES = {
   at_destination_branch: 'في فرع الوجهة',
   out_for_delivery: 'في طريقها إلى المستلم',
   delivered: 'تم التسليم',
-  delivery_failed: 'تعذر التسليم',
   cancelled: 'ملغاة',
   on_hold: 'معلقة',
-  returned: 'مرتجع',
 };
 
 export const PICKUP_METHODS = {
@@ -129,7 +127,7 @@ export function statusBadgeClass(status) {
   switch (status) {
     case 'active': case 'delivered': case 'completed': return 'green';
     case 'suspended': case 'pending': case 'scheduled': case 'awaiting_pickup': case 'on_hold': return 'amber';
-    case 'cancelled': case 'rejected': case 'inactive': case 'delivery_failed': case 'returned': return 'red';
+    case 'cancelled': case 'rejected': case 'inactive': return 'red';
     case 'to_source_branch': case 'in_transit': case 'in_progress': case 'out_for_delivery': return 'teal';
     case 'at_source_branch': case 'at_destination_branch': return 'orange';
     default: return 'gray';
