@@ -80,6 +80,9 @@ export const fleetApi = {
   createVehicle: (body) => api('/vehicles', { method: 'POST', body }),
   updateVehicle: (id, body) => api(`/vehicles/${id}`, { method: 'PATCH', body }),
   removeVehicle: (id) => api(`/vehicles/${id}`, { method: 'DELETE' }),
+  vehicleTypes: () => api('/admin/vehicle-types'),
+  createVehicleType: (body) => api('/admin/vehicle-types', { method: 'POST', body }),
+  removeVehicleType: (id) => api(`/admin/vehicle-types/${id}`, { method: 'DELETE' }),
   drivers: () => api('/drivers'),
 };
 

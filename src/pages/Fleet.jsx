@@ -55,7 +55,7 @@ function VehiclesTab() {
                 {items.map((v) => (
                   <tr key={v.id}>
                     <td>{v.plate_number}</td>
-                    <td>{label(VEHICLE_TYPES, v.type)}</td>
+                    <td>{v.type_label || label(VEHICLE_TYPES, v.type)}</td>
                     <td>{v.model}</td>
                     <td>{driverById.get(v.user_id)?.full_name || `سائق #${v.user_id}`}</td>
                     <td><span className={`badge ${v.status === 'active' ? 'green' : v.status === 'maintenance' ? 'amber' : 'gray'}`}>{label(VEHICLE_STATUSES, v.status)}</span></td>
@@ -98,6 +98,27 @@ function VehicleForm({ vehicle, drivers, onClose, onDone }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
+  // Vehicle types are a catalog (شاحنة / هيلوكس / دراجة نارية + added).
+  const typesFetch = useFetch(() => fleetApi.vehicleTypes());
+  const typeOptions = (typesFetch.data?.data || []).map((t) => ({ value: t.code, text: t.name_ar }));
+  const [addingType, setAddingType] = useState(false);
+  const [newType, setNewType] = useState({ name_ar: '', name_en: '' });
+  const [typeError, setTypeError] = useState(null);
+  const addType = async () => {
+    setTypeError(null);
+    try {
+      const res = await fleetApi.createVehicleType({
+        name_ar: newType.name_ar.trim(),
+        name_en: newType.name_en.trim() || null,
+      });
+      await typesFetch.reload();
+      setF((s) => ({ ...s, type: res.vehicle_type.code }));
+      setAddingType(false);
+      setNewType({ name_ar: '', name_en: '' });
+    } catch (err) {
+      setTypeError(err.errors?.name_ar?.[0] || err.message || 'تعذر إضافة النوع');
+    }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -127,7 +148,17 @@ function VehicleForm({ vehicle, drivers, onClose, onDone }) {
         </Field>
         <div className="form-grid">
           <Field label="نوع المركبة" name="type" errors={errors}>
-            <Select name="type" value={f.type} onChange={set('type')} options={optionsFrom(VEHICLE_TYPES)} />
+            <Select
+              name="type"
+              value={f.type}
+              onChange={set('type')}
+              options={typeOptions.length ? typeOptions : optionsFrom(VEHICLE_TYPES)}
+            />
+            {!addingType && (
+              <button type="button" className="btn small" style={{ marginTop: 6 }} onClick={() => setAddingType(true)}>
+                + إضافة نوع مركبة آخر
+              </button>
+            )}
           </Field>
           <Field label="الحالة" name="status" errors={errors}>
             <Select name="status" value={f.status} onChange={set('status')} options={optionsFrom(VEHICLE_STATUSES)} />
@@ -136,6 +167,24 @@ function VehicleForm({ vehicle, drivers, onClose, onDone }) {
           <Field label="رقم اللوحة" name="plate_number" errors={errors}><input name="plate_number" value={f.plate_number} onChange={set('plate_number')} required /></Field>
           <Field label="الحمولة القصوى (كغ)" name="max_load_kg" errors={errors}><input name="max_load_kg" type="number" min="0" step="any" value={f.max_load_kg} onChange={set('max_load_kg')} required /></Field>
         </div>
+        {addingType && (
+          <div className="card" style={{ marginTop: 4 }}>
+            <div style={{ fontWeight: 700, marginBottom: 8 }}>نوع مركبة جديد</div>
+            {typeError && <div className="alert error">{typeError}</div>}
+            <div className="form-grid">
+              <Field label="اسم النوع بالعربية" name="new_type_ar">
+                <input value={newType.name_ar} onChange={(e) => setNewType((s) => ({ ...s, name_ar: e.target.value }))} placeholder="مثال: دباب" />
+              </Field>
+              <Field label="اسم النوع بالإنجليزية (اختياري)" name="new_type_en">
+                <input value={newType.name_en} onChange={(e) => setNewType((s) => ({ ...s, name_en: e.target.value }))} placeholder="Dabbab" dir="ltr" />
+              </Field>
+            </div>
+            <div className="btn-row">
+              <button type="button" className="btn primary" disabled={!newType.name_ar.trim()} onClick={addType}>إضافة النوع</button>
+              <button type="button" className="btn" onClick={() => setAddingType(false)}>إلغاء</button>
+            </div>
+          </div>
+        )}
         <div className="btn-row">
           <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>
           <button type="button" className="btn" onClick={onClose}>إلغاء</button>
@@ -166,7 +215,7 @@ function DriversTab() {
                   <td>
                     {(d.vehicles || []).length === 0
                       ? '—'
-                      : d.vehicles.map((v) => `${label(VEHICLE_TYPES, v.type)} — ${v.plate_number}`).join('، ')}
+                      : d.vehicles.map((v) => `${v.type_label || label(VEHICLE_TYPES, v.type)} — ${v.plate_number}`).join('، ')}
                   </td>
                 </tr>
               ))}

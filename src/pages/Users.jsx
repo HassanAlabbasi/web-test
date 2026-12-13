@@ -186,10 +186,15 @@ function UserDetailModal({ userId, cities, districts, onClose, onChanged, onEdit
 
   const img = (path, alt) => {
     const url = imageUrl(path);
-    if (!url) return '—';
+    if (!url) return <div className="empty">لا توجد صورة</div>;
     return (
       <a href={url} target="_blank" rel="noreferrer">
-        <img src={url} alt={alt} style={{ maxWidth: '100%', maxHeight: 220, borderRadius: 8, border: '1px solid var(--border)' }} />
+        <img
+          src={url}
+          alt={alt}
+          style={{ maxWidth: '100%', maxHeight: 220, borderRadius: 8, border: '1px solid var(--border)' }}
+          onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement.insertAdjacentHTML('beforeend', '<div class="empty">تعذر تحميل الصورة</div>'); }}
+        />
       </a>
     );
   };
@@ -333,13 +338,13 @@ function CreateUserModal({ cities, onClose, onDone }) {
       <form onSubmit={submit}>
         <ErrorBox error={error} />
         <div className="form-grid">
+          <Field label="الدور" name="role" errors={errors} hint="اختر الدور أولاً — الحقول أسفله تختلف حسب الدور">
+            <Select name="role" value={form.role} onChange={set('role')} options={optionsFrom(ROLES)} />
+          </Field>
           <Field label="الاسم الكامل" name="full_name" errors={errors}><input name="full_name" value={form.full_name} onChange={set('full_name')} required /></Field>
           <Field label="رقم الهاتف" name="phone" errors={errors}><input name="phone" value={form.phone} onChange={set('phone')} required /></Field>
           <Field label="كلمة المرور" name="password" errors={errors}><input name="password" type="password" value={form.password} onChange={set('password')} required /></Field>
           <Field label="تأكيد كلمة المرور" name="password_confirmation" errors={errors}><input name="password_confirmation" type="password" value={form.password_confirmation} onChange={set('password_confirmation')} required /></Field>
-          <Field label="الدور" name="role" errors={errors}>
-            <Select name="role" value={form.role} onChange={set('role')} options={optionsFrom(ROLES)} />
-          </Field>
           <Field label="الحالة" name="status" errors={errors}>
             <Select name="status" value={form.status} onChange={set('status')} options={optionsFrom(USER_STATUSES)} />
           </Field>
@@ -437,10 +442,10 @@ function EditUserModal({ user, cities, onClose, onDone }) {
       <form onSubmit={submit}>
         <ErrorBox error={error} />
         <div className="form-grid">
+          <Field label="الدور" name="role" errors={errors} hint="الحقول أسفله تختلف حسب الدور"><Select name="role" value={form.role} onChange={set('role')} options={optionsFrom(ROLES)} /></Field>
           <Field label="الاسم الكامل" name="full_name" errors={errors}><input name="full_name" value={form.full_name} onChange={set('full_name')} /></Field>
           <Field label="رقم الهاتف" name="phone" errors={errors}><input name="phone" value={form.phone} onChange={set('phone')} /></Field>
           <Field label="كلمة مرور جديدة (اختياري)" name="password" errors={errors}><input name="password" type="password" value={form.password} onChange={set('password')} placeholder="اتركها فارغة للإبقاء على الحالية" /></Field>
-          <Field label="الدور" name="role" errors={errors}><Select name="role" value={form.role} onChange={set('role')} options={optionsFrom(ROLES)} /></Field>
           <Field label="الحالة" name="status" errors={errors}><Select name="status" value={form.status} onChange={set('status')} options={optionsFrom(USER_STATUSES)} /></Field>
           <Field label="الجنس" name="gender" errors={errors}><Select name="gender" value={form.gender} onChange={set('gender')} options={optionsFrom(GENDERS)} /></Field>
           <Field label="نوع الهوية" name="identity_type" errors={errors}><Select name="identity_type" value={form.identity_type} onChange={set('identity_type')} options={optionsFrom(IDENTITY_TYPES)} /></Field>

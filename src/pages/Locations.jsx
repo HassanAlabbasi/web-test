@@ -2,12 +2,13 @@ import { useMemo, useState } from 'react';
 import { useFetch, pageOf } from '../hooks/useFetch';
 import { employeesApi, fetchAllDistricts, locationsApi, usersApi } from '../api/endpoints';
 import { Empty, ErrorBox, Field, Modal, Select, Spinner, optionsFrom, optionsFromList } from '../components/ui';
+import MapPicker from '../components/MapPicker';
 import { BRANCH_STATUSES, fmtMoney, label, statusBadgeClass } from '../utils/labels';
 
 const TABS = [
   { key: 'branches', text: 'الفروع' },
   { key: 'cities', text: 'المدن' },
-  { key: 'districts', text: 'الأحياء' },
+  { key: 'districts', text: 'المديريات' },
   { key: 'prices', text: 'أسعار الشحن' },
 ];
 
@@ -16,7 +17,7 @@ export default function Locations() {
   return (
     <div>
       <h1 className="page-title">الفروع والمدن والتسعير</h1>
-      <div className="page-sub">إدارة الفروع والمدن والأحياء وأسعار الشحن بين المدن</div>
+      <div className="page-sub">إدارة الفروع والمدن والمديريات وأسعار الشحن بين المدن</div>
       <div className="tabs">
         {TABS.map((t) => (
           <button key={t.key} className={tab === t.key ? 'active' : ''} onClick={() => setTab(t.key)}>{t.text}</button>
@@ -93,7 +94,7 @@ function BranchesTab() {
       <CrudShell
         addLabel="+ فرع جديد" list={list} notice={notice} setNotice={setNotice} actionError={actionError}
         onAdd={() => setForm({})}
-        columns={['الاسم', 'الحالة', 'المدينة', 'الحي', 'سعر التوصيل', 'المدير', 'العنوان']}
+        columns={['الاسم', 'الحالة', 'المدينة', 'المديرية', 'سعر التوصيل', 'المدير', 'العنوان']}
         renderRow={(b) => (
           <tr key={b.id}>
             <td>{b.name}</td>
@@ -182,16 +183,20 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
           <Field label="المدينة" name="city_id" errors={errors}>
             <Select name="city_id" value={f.city_id} onChange={set('city_id')} placeholder="اختر المدينة…" options={optionsFromList(cities, 'id', (c) => c.name_ar)} />
           </Field>
-          <Field label="الحي (اختياري)" name="district_id" errors={errors}>
-            <Select name="district_id" value={f.district_id} onChange={set('district_id')} placeholder="بدون حي محدد" options={optionsFromList(cityDistricts, 'id', (d) => d.name_ar)} />
+          <Field label="المديرية (اختياري)" name="district_id" errors={errors}>
+            <Select name="district_id" value={f.district_id} onChange={set('district_id')} placeholder="بدون مديرية محددة" options={optionsFromList(cityDistricts, 'id', (d) => d.name_ar)} />
           </Field>
           <Field label="سعر التوصيل داخل المدينة" name="delivery_price" errors={errors}><input name="delivery_price" type="number" min="0" step="any" value={f.delivery_price} onChange={set('delivery_price')} /></Field>
           <Field label="مدير الفرع (موظف)" name="manager_employee_id" errors={errors}>
             <Select name="manager_employee_id" value={f.manager_employee_id} onChange={set('manager_employee_id')} placeholder="بدون مدير" options={optionsFromList(employees, 'id', (emp) => empName(emp.id))} />
           </Field>
-          <Field label="خط العرض" name="latitude" errors={errors}><input name="latitude" type="number" step="any" value={f.latitude} onChange={set('latitude')} /></Field>
-          <Field label="خط الطول" name="longitude" errors={errors}><input name="longitude" type="number" step="any" value={f.longitude} onChange={set('longitude')} /></Field>
         </div>
+        <Field label="موقع الفرع على الخريطة (اختياري)" name="latitude" errors={errors}>
+          <MapPicker
+            value={{ latitude: f.latitude, longitude: f.longitude }}
+            onChange={({ latitude, longitude }) => setF((s) => ({ ...s, latitude, longitude }))}
+          />
+        </Field>
         <Field label="تفاصيل العنوان" name="address_details" errors={errors}>
           <textarea name="address_details" value={f.address_details} onChange={set('address_details')} rows={2} style={{ width: '100%' }} />
         </Field>
@@ -267,9 +272,9 @@ function DistrictsTab() {
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
   const remove = async (d) => {
-    if (!window.confirm(`حذف حي «${d.name_ar}»؟`)) return;
+    if (!window.confirm(`حذف مديرية «${d.name_ar}»؟`)) return;
     setActionError(null);
-    try { await locationsApi.removeDistrict(d.id); setNotice('تم حذف الحي'); list.reload(); }
+    try { await locationsApi.removeDistrict(d.id); setNotice('تم حذف المديرية'); list.reload(); }
     catch (err) { setActionError(err); }
   };
   return (
@@ -283,9 +288,9 @@ function DistrictsTab() {
         </Field>
       </div>
       <CrudShell
-        addLabel="+ حي جديد" list={list} notice={notice} setNotice={setNotice} actionError={actionError}
+        addLabel="+ مديرية جديدة" list={list} notice={notice} setNotice={setNotice} actionError={actionError}
         onAdd={() => setForm({})}
-        columns={['الحي', 'الاسم بالإنجليزية', 'المدينة']}
+        columns={['المديرية', 'الاسم بالإنجليزية', 'المدينة']}
         renderRow={(d) => (
           <tr key={d.id}>
             <td>{d.name_ar}</td><td>{d.name_en || '—'}</td>
@@ -304,7 +309,7 @@ function DistrictsTab() {
           district={form.id ? form : null}
           cities={cities.items}
           onClose={() => setForm(null)}
-          onDone={() => { setForm(null); setNotice('تم حفظ الحي'); list.reload(); }}
+          onDone={() => { setForm(null); setNotice('تم حفظ المديرية'); list.reload(); }}
         />
       )}
     </>
@@ -329,14 +334,14 @@ function DistrictForm({ district, cities, onClose, onDone }) {
     finally { setBusy(false); }
   };
   return (
-    <Modal title={district ? `تعديل حي: ${district.name_ar}` : 'حي جديد'} onClose={onClose}>
+    <Modal title={district ? `تعديل مديرية: ${district.name_ar}` : 'مديرية جديدة'} onClose={onClose}>
       <form onSubmit={submit}>
         <ErrorBox error={error} />
         <Field label="المدينة" name="city_id" errors={errors}>
           <Select name="city_id" value={f.city_id} onChange={set('city_id')} placeholder="اختر المدينة…" options={optionsFromList(cities, 'id', (c) => c.name_ar)} />
         </Field>
-        <Field label="اسم الحي بالعربية" name="name_ar" errors={errors}><input name="name_ar" value={f.name_ar} onChange={set('name_ar')} required /></Field>
-        <Field label="اسم الحي بالإنجليزية (اختياري)" name="name_en" errors={errors}><input name="name_en" value={f.name_en} onChange={set('name_en')} /></Field>
+        <Field label="اسم المديرية بالعربية" name="name_ar" errors={errors}><input name="name_ar" value={f.name_ar} onChange={set('name_ar')} required /></Field>
+        <Field label="اسم المديرية بالإنجليزية (اختياري)" name="name_en" errors={errors}><input name="name_en" value={f.name_en} onChange={set('name_en')} /></Field>
         <div className="btn-row">
           <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>
           <button type="button" className="btn" onClick={onClose}>إلغاء</button>

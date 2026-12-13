@@ -25,9 +25,10 @@ export const BRANCH_STATUSES = { active: 'نشط', inactive: 'غير نشط', su
 
 export const VEHICLE_TYPES = {
   truck: 'شاحنة',
+  hilux: 'هيلوكس',
+  motorcycle: 'دراجة نارية',
   van: 'فان',
   pickup: 'بيك أب',
-  motorcycle: 'دراجة نارية',
 };
 
 export const VEHICLE_STATUSES = {
