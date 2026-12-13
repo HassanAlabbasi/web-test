@@ -44,17 +44,17 @@ export const TRIP_STATUSES = {
 };
 
 export const SHIPMENT_STATUSES = {
-  pending: 'قيد الانتظار',
-  with_pickup_courier: 'عند الموصل (مدينة المرسل)',
-  in_transit: 'في الطريق',
-  at_branch: 'في الفرع',
-  in_warehouse: 'في المخزن',
-  out_for_delivery: 'خارجة للتوصيل',
-  arrived_at_destination_branch: 'وصلت فرع الوجهة',
-  awaiting_delivery: 'بانتظار التسليم',
+  awaiting_pickup: 'بانتظار مندوب استلام الشحنة',
+  to_source_branch: 'في طريقها إلى فرع الإرسال',
+  at_source_branch: 'في فرع الإرسال',
+  in_transit: 'في الطريق إلى فرع الوجهة',
+  at_destination_branch: 'في فرع الوجهة',
+  out_for_delivery: 'في طريقها إلى المستلم',
   delivered: 'تم التسليم',
-  rejected: 'مرفوضة',
+  delivery_failed: 'تعذر التسليم',
   cancelled: 'ملغاة',
+  on_hold: 'معلقة',
+  returned: 'مرتجع',
 };
 
 export const PICKUP_METHODS = {
@@ -128,10 +128,10 @@ export function fmtDateTime(value) {
 export function statusBadgeClass(status) {
   switch (status) {
     case 'active': case 'delivered': case 'completed': return 'green';
-    case 'suspended': case 'pending': case 'scheduled': case 'awaiting_delivery': return 'amber';
-    case 'cancelled': case 'rejected': case 'inactive': return 'red';
-    case 'in_transit': case 'in_progress': case 'out_for_delivery': return 'teal';
-    case 'at_branch': case 'in_warehouse': case 'arrived_at_destination_branch': return 'orange';
+    case 'suspended': case 'pending': case 'scheduled': case 'awaiting_pickup': case 'on_hold': return 'amber';
+    case 'cancelled': case 'rejected': case 'inactive': case 'delivery_failed': case 'returned': return 'red';
+    case 'to_source_branch': case 'in_transit': case 'in_progress': case 'out_for_delivery': return 'teal';
+    case 'at_source_branch': case 'at_destination_branch': return 'orange';
     default: return 'gray';
   }
 }

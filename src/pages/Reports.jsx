@@ -82,7 +82,7 @@ export default function Reports() {
         )}
       </div>
 
-      {selected && <ShipmentDetail shipment={selected} onClose={() => setSelected(null)} />}
+      {selected && <ShipmentDetail shipment={selected} onClose={() => setSelected(null)} onChanged={list.reload} />}
     </div>
   );
 }

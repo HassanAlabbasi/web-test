@@ -120,6 +120,17 @@ export const tripsApi = {
   cancel: (id) => api(`/trips/${id}/cancel`, { method: 'POST' }),
 };
 
+// ---------- admin: shipment status actions ----------
+// cancel/hold: any non-terminal status; resume: on_hold only (restores
+// the stored previous status); return: at_destination_branch /
+// delivery_failed / on_hold. The backend enforces the same guards.
+export const adminShipmentsApi = {
+  cancel: (id) => api(`/admin/shipments/${id}/cancel`, { method: 'POST' }),
+  hold: (id) => api(`/admin/shipments/${id}/hold`, { method: 'POST' }),
+  resume: (id) => api(`/admin/shipments/${id}/resume`, { method: 'POST' }),
+  returnToSender: (id) => api(`/shipments/${id}/return`, { method: 'POST' }),
+};
+
 // ---------- admin: reports / dashboard ----------
 export const reportsApi = {
   dashboard: () => api('/admin/dashboard'),
