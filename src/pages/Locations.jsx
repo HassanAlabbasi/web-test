@@ -119,7 +119,6 @@ function BranchesTab() {
           cities={cities.items}
           employees={pageOf(employees.data).items}
           empName={empName}
-          users={pageOf(users.data).items}
           onClose={() => setForm(null)}
           onDone={() => { setForm(null); setNotice('تم حفظ الفرع'); list.reload(); }}
         />
@@ -128,7 +127,7 @@ function BranchesTab() {
   );
 }
 
-function BranchForm({ branch, cities, employees, empName, users, onClose, onDone }) {
+function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
   const [f, setF] = useState({
     name: branch?.name || '',
     status: branch?.status || 'active',
@@ -144,12 +143,6 @@ function BranchForm({ branch, cities, employees, empName, users, onClose, onDone
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value, ...(k === 'city_id' ? { district_id: '' } : {}) }));
-  // Only branch-manager employees can manage a branch; the current
-  // manager stays listed even if his role changed since.
-  const managerOptions = employees.filter((emp) => {
-    const u = (users || []).find((x) => x.id === emp.user_id);
-    return u?.role === 'branch_manager' || emp.id === branch?.manager_employee_id;
-  });
   // Districts come from the server filtered by the chosen city — never
   // from a client-side filter over the first page (333 rows, cap 100).
   const cityDistrictsFetch = useFetch(
@@ -195,7 +188,7 @@ function BranchForm({ branch, cities, employees, empName, users, onClose, onDone
           </Field>
           <Field label="سعر التوصيل داخل المدينة" name="delivery_price" errors={errors}><input name="delivery_price" type="number" min="0" step="any" value={f.delivery_price} onChange={set('delivery_price')} /></Field>
           <Field label="مدير الفرع (موظف)" name="manager_employee_id" errors={errors}>
-            <Select name="manager_employee_id" value={f.manager_employee_id} onChange={set('manager_employee_id')} placeholder="بدون مدير" options={optionsFromList(managerOptions, 'id', (emp) => empName(emp.id))} />
+            <Select name="manager_employee_id" value={f.manager_employee_id} onChange={set('manager_employee_id')} placeholder="بدون مدير" options={optionsFromList(employees, 'id', (emp) => empName(emp.id))} />
           </Field>
         </div>
         <Field label="موقع الفرع على الخريطة (اختياري)" name="latitude" errors={errors}>
