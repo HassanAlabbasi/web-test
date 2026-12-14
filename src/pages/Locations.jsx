@@ -119,6 +119,7 @@ function BranchesTab() {
           cities={cities.items}
           employees={pageOf(employees.data).items}
           empName={empName}
+          users={pageOf(users.data).items}
           onClose={() => setForm(null)}
           onDone={() => { setForm(null); setNotice('تم حفظ الفرع'); list.reload(); }}
         />
@@ -127,7 +128,7 @@ function BranchesTab() {
   );
 }
 
-function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
+function BranchForm({ branch, cities, employees, empName, users, onClose, onDone }) {
   const [f, setF] = useState({
     name: branch?.name || '',
     status: branch?.status || 'active',
@@ -143,6 +144,12 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value, ...(k === 'city_id' ? { district_id: '' } : {}) }));
+  // Only branch-manager employees can manage a branch; the current
+  // manager stays listed even if his role changed since.
+  const managerOptions = employees.filter((emp) => {
+    const u = (users || []).find((x) => x.id === emp.user_id);
+    return u?.role === 'branch_manager' || emp.id === branch?.manager_employee_id;
+  });
   // Districts come from the server filtered by the chosen city — never
   // from a client-side filter over the first page (333 rows, cap 100).
   const cityDistrictsFetch = useFetch(
@@ -188,7 +195,7 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
           </Field>
           <Field label="سعر التوصيل داخل المدينة" name="delivery_price" errors={errors}><input name="delivery_price" type="number" min="0" step="any" value={f.delivery_price} onChange={set('delivery_price')} /></Field>
           <Field label="مدير الفرع (موظف)" name="manager_employee_id" errors={errors}>
-            <Select name="manager_employee_id" value={f.manager_employee_id} onChange={set('manager_employee_id')} placeholder="بدون مدير" options={optionsFromList(employees, 'id', (emp) => empName(emp.id))} />
+            <Select name="manager_employee_id" value={f.manager_employee_id} onChange={set('manager_employee_id')} placeholder="بدون مدير" options={optionsFromList(managerOptions, 'id', (emp) => empName(emp.id))} />
           </Field>
         </div>
         <Field label="موقع الفرع على الخريطة (اختياري)" name="latitude" errors={errors}>
@@ -226,10 +233,10 @@ function CitiesTab() {
       <CrudShell
         addLabel="+ مدينة جديدة" list={list} notice={notice} setNotice={setNotice} actionError={actionError}
         onAdd={() => setForm({})}
-        columns={['الاسم بالعربية', 'الاسم بالإنجليزية']}
+        columns={['الاسم بالعربية', 'الاسم بالإنجليزية', 'الكود (code)']}
         renderRow={(c) => (
           <tr key={c.id}>
-            <td>{c.name_ar}</td><td>{c.name_en}</td>
+            <td>{c.name_ar}</td><td>{c.name_en}</td><td dir="ltr" style={{ textAlign: 'right' }}>{c.code || '—'}</td>
             <td>
               <div className="btn-row">
                 <button className="btn small" onClick={() => setForm(c)}>تعديل</button>
@@ -245,11 +252,13 @@ function CitiesTab() {
           fields={[
             { name: 'name_ar', label: 'الاسم بالعربية', value: form.name_ar || '' },
             { name: 'name_en', label: 'الاسم بالإنجليزية', value: form.name_en || '' },
+            { name: 'code', label: 'الكود (code) — أحرف إنجليزية صغيرة وشرطة سفلية، مثال: sanaa', value: form.code || '' },
           ]}
           onClose={() => setForm(null)}
           onSubmit={async (body) => {
-            if (form.id) await locationsApi.updateCity(form.id, body);
-            else await locationsApi.createCity(body);
+            const payload = { ...body, code: body.code?.trim() || null };
+            if (form.id) await locationsApi.updateCity(form.id, payload);
+            else await locationsApi.createCity(payload);
             setForm(null); setNotice('تم حفظ المدينة'); list.reload();
           }}
         />
@@ -290,10 +299,11 @@ function DistrictsTab() {
       <CrudShell
         addLabel="+ مديرية جديدة" list={list} notice={notice} setNotice={setNotice} actionError={actionError}
         onAdd={() => setForm({})}
-        columns={['المديرية', 'الاسم بالإنجليزية', 'المدينة']}
+        columns={['المديرية', 'الاسم بالإنجليزية', 'الكود (code)', 'المدينة']}
         renderRow={(d) => (
           <tr key={d.id}>
             <td>{d.name_ar}</td><td>{d.name_en || '—'}</td>
+            <td dir="ltr" style={{ textAlign: 'right' }}>{d.code || '—'}</td>
             <td>{cities.byId.get(d.city_id)?.name_ar || `#${d.city_id}`}</td>
             <td>
               <div className="btn-row">
@@ -317,7 +327,7 @@ function DistrictsTab() {
 }
 
 function DistrictForm({ district, cities, onClose, onDone }) {
-  const [f, setF] = useState({ city_id: district?.city_id || '', name_ar: district?.name_ar || '', name_en: district?.name_en || '' });
+  const [f, setF] = useState({ city_id: district?.city_id || '', name_ar: district?.name_ar || '', name_en: district?.name_en || '', code: district?.code || '' });
   const [errors, setErrors] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -325,7 +335,7 @@ function DistrictForm({ district, cities, onClose, onDone }) {
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setError(null); setErrors(null);
-    const body = { city_id: Number(f.city_id), name_ar: f.name_ar, name_en: f.name_en || null };
+    const body = { city_id: Number(f.city_id), name_ar: f.name_ar, name_en: f.name_en || null, code: f.code?.trim() || null };
     try {
       if (district) await locationsApi.updateDistrict(district.id, body);
       else await locationsApi.createDistrict(body);
@@ -342,6 +352,7 @@ function DistrictForm({ district, cities, onClose, onDone }) {
         </Field>
         <Field label="اسم المديرية بالعربية" name="name_ar" errors={errors}><input name="name_ar" value={f.name_ar} onChange={set('name_ar')} required /></Field>
         <Field label="اسم المديرية بالإنجليزية (اختياري)" name="name_en" errors={errors}><input name="name_en" value={f.name_en} onChange={set('name_en')} /></Field>
+        <Field label="الكود (code) — أحرف إنجليزية صغيرة وشرطة سفلية، مثال: al_sabain" name="code" errors={errors}><input name="code" value={f.code} onChange={set('code')} dir="ltr" style={{ textAlign: 'left' }} /></Field>
         <div className="btn-row">
           <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>
           <button type="button" className="btn" onClick={onClose}>إلغاء</button>

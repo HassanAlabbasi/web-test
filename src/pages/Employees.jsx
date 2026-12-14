@@ -63,7 +63,7 @@ export default function Employees() {
                     <tr key={emp.id}>
                       <td>{u?.full_name || `مستخدم #${emp.user_id}`}</td>
                       <td dir="ltr" style={{ textAlign: 'right' }}>{u?.phone || '—'}</td>
-                      <td>{branchById.get(emp.branch_id)?.name || `#${emp.branch_id}`}</td>
+                      <td>{emp.branch_id ? (branchById.get(emp.branch_id)?.name || `#${emp.branch_id}`) : 'لم يُعيَّن لفرع بعد'}</td>
                       <td>{emp.job?.name || '—'}</td>
                       <td>{emp.employee_number || '—'}</td>
                       <td>
@@ -120,14 +120,14 @@ function EmployeeFormModal({ employee, users, branches, jobs, onClose, onDone })
     try {
       if (isEdit) {
         await employeesApi.update(employee.id, {
-          branch_id: Number(form.branch_id),
+          branch_id: isBranchManager ? null : Number(form.branch_id),
           job_id: Number(form.job_id),
           employee_number: form.employee_number || null,
         });
       } else {
         await employeesApi.create({
           user_id: Number(form.user_id),
-          branch_id: Number(form.branch_id),
+          branch_id: isBranchManager ? null : Number(form.branch_id),
           job_id: Number(form.job_id),
           employee_number: form.employee_number || null,
         });
@@ -144,6 +144,12 @@ function EmployeeFormModal({ employee, users, branches, jobs, onClose, onDone })
   // Employee profiles link a user 1:1. Branch managers hold an employee
   // profile too (per the backend TripAuthorizer), so both roles qualify.
   const employeeUsers = users.filter((u) => u.role === 'employee' || u.role === 'branch_manager');
+  // A branch manager gets his branch from the branch form (مدير
+  // الفرع field there), so the branch field is hidden for him here.
+  const selectedUser = isEdit
+    ? users.find((u) => u.id === employee.user_id)
+    : users.find((u) => String(u.id) === String(form.user_id));
+  const isBranchManager = selectedUser?.role === 'branch_manager';
 
   return (
     <Modal title={isEdit ? 'تعديل موظف' : 'موظف جديد'} onClose={onClose}>
@@ -157,9 +163,15 @@ function EmployeeFormModal({ employee, users, branches, jobs, onClose, onDone })
             />
           </Field>
         )}
-        <Field label="الفرع" name="branch_id" errors={errors}>
-          <Select name="branch_id" value={form.branch_id} onChange={set('branch_id')} placeholder="اختر الفرع…" options={optionsFromList(branches, 'id', (b) => b.name)} />
-        </Field>
+        {isBranchManager ? (
+          <div className="alert ok" style={{ marginBottom: 12 }}>
+            مدير الفرع يُعيَّن لفرعه من نموذج الفرع (حقل «مدير الفرع» عند إنشاء الفرع أو تعديله)، لذلك لا حقل فرع هنا.
+          </div>
+        ) : (
+          <Field label="الفرع" name="branch_id" errors={errors}>
+            <Select name="branch_id" value={form.branch_id} onChange={set('branch_id')} placeholder="اختر الفرع…" options={optionsFromList(branches, 'id', (b) => b.name)} />
+          </Field>
+        )}
         <Field label="الوظيفة" name="job_id" errors={errors} hint={jobs.length === 0 ? 'لا توجد وظائف بعد — أضف وظيفة أولاً من قسم «الوظائف» بالأسفل' : undefined}>
           <Select name="job_id" value={form.job_id} onChange={set('job_id')} placeholder="اختر الوظيفة…" options={optionsFromList(jobs, 'id', (j) => j.name)} />
         </Field>
