@@ -100,7 +100,7 @@ function VehicleForm({ vehicle, drivers, onClose, onDone }) {
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
   // Vehicle types are a catalog (شاحنة / هيلوكس / دراجة نارية + added).
   const typesFetch = useFetch(() => fleetApi.vehicleTypes());
-  const typeOptions = (typesFetch.data?.data || []).map((t) => ({ value: t.code, text: t.name_ar }));
+  const typeOptions = (typesFetch.data?.data || []).map((t) => ({ value: t.code, label: t.name_ar }));
   const [addingType, setAddingType] = useState(false);
   const [newType, setNewType] = useState({ name_ar: '', name_en: '' });
   const [typeError, setTypeError] = useState(null);
