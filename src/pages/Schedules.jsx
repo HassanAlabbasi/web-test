@@ -2,21 +2,28 @@ import { useMemo, useState } from 'react';
 import { useFetch, pageOf } from '../hooks/useFetch';
 import { holidaysApi, locationsApi, workingDaysApi } from '../api/endpoints';
 import { Empty, ErrorBox, Field, Modal, Select, Spinner, optionsFromList } from '../components/ui';
+import { useLang } from '../i18n/LanguageContext';
 import { WEEKDAYS, fmtDate, label } from '../utils/labels';
 
-// Branch schedules: global + per-branch holidays, and the 7-day working
-// week per branch. Admins manage any branch (branch_id empty = global
-// holiday). The working-days endpoint requires a branch_id (422 without
-// one), so the week editor stays behind a branch picker.
 export default function Schedules() {
+  const { tr } = useLang();
   const [tab, setTab] = useState('holidays');
   return (
     <div>
-      <h1 className="page-title">العطل وأيام العمل</h1>
-      <div className="page-sub">أيام العطل (عامة أو لفرع محدد) وأيام الدوام الأسبوعية لكل فرع — تُستخدم في حساب التواريخ المتاحة للاستلام</div>
+      <h1 className="page-title">{tr('العطل وأيام العمل', 'Holidays & Working Days')}</h1>
+      <div className="page-sub">
+        {tr(
+          'أيام العطل (عامة أو لفرع محدد) وأيام الدوام الأسبوعية لكل فرع — تُستخدم في حساب التواريخ المتاحة للاستلام',
+          'Global or branch-specific holidays and weekly operating hours per branch — used to compute available pickup dates',
+        )}
+      </div>
       <div className="tabs">
-        <button className={tab === 'holidays' ? 'active' : ''} onClick={() => setTab('holidays')}>العطل</button>
-        <button className={tab === 'working-days' ? 'active' : ''} onClick={() => setTab('working-days')}>أيام العمل</button>
+        <button className={tab === 'holidays' ? 'active' : ''} onClick={() => setTab('holidays')}>
+          {tr('العطل', 'Holidays')}
+        </button>
+        <button className={tab === 'working-days' ? 'active' : ''} onClick={() => setTab('working-days')}>
+          {tr('أيام العمل', 'Working Days')}
+        </button>
       </div>
       {tab === 'holidays' ? <HolidaysTab /> : <WorkingDaysTab />}
     </div>
@@ -32,8 +39,9 @@ function useBranches() {
 
 /* ------------------------------ Holidays ------------------------------ */
 function HolidaysTab() {
+  const { lang, tr } = useLang();
   const { items: branches, byId } = useBranches();
-  const [branchFilter, setBranchFilter] = useState(''); // '' = all, 'global' = global only, id = one branch
+  const [branchFilter, setBranchFilter] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
@@ -46,11 +54,11 @@ function HolidaysTab() {
   const items = branchFilter === 'global' ? all.filter((h) => h.branch_id == null) : all;
 
   const remove = async (h) => {
-    if (!window.confirm(`حذف عطلة «${h.name}» في ${fmtDate(h.date)}؟`)) return;
+    if (!window.confirm(tr(`حذف عطلة «${h.name}» في ${fmtDate(h.date, lang)}؟`, `Delete holiday "${h.name}" on ${fmtDate(h.date, lang)}?`))) return;
     setActionError(null);
     try {
       await holidaysApi.remove(h.id);
-      setNotice('تم حذف العطلة');
+      setNotice(tr('تم حذف العطلة', 'Holiday deleted'));
       list.reload();
     } catch (err) { setActionError(err); }
   };
@@ -60,32 +68,52 @@ function HolidaysTab() {
       {notice && <div className="alert ok">{notice}</div>}
       <ErrorBox error={actionError} />
       <div className="toolbar">
-        <Field label="الفرع">
+        <Field label={tr('الفرع', 'Branch')}>
           <Select
-            name="branch" value={branchFilter}
+            name="branch"
+            value={branchFilter}
             onChange={(e) => setBranchFilter(e.target.value)}
-            options={[{ value: '', label: 'كل الفروع + العامة' }, { value: 'global', label: 'عامة (كل الفروع)' }, ...optionsFromList(branches, 'id', (b) => b.name)]}
+            options={[
+              { value: '', label: tr('كل الفروع + العامة', 'All Branches + Global') },
+              { value: 'global', label: tr('عامة (كل الفروع)', 'Global (All Branches)') },
+              ...optionsFromList(branches, 'id', (b) => b.name),
+            ]}
           />
         </Field>
-        <button className="btn primary" onClick={() => setShowForm(true)}>+ عطلة جديدة</button>
+        <button className="btn primary" onClick={() => setShowForm(true)}>
+          {tr('+ عطلة جديدة', '+ New Holiday')}
+        </button>
       </div>
 
       <div className="card">
         {list.loading && <Spinner />}
         <ErrorBox error={list.error} onRetry={list.reload} />
-        {!list.loading && items.length === 0 && <Empty text="لا توجد عطل مطابقة" />}
+        {!list.loading && items.length === 0 && <Empty text={tr('لا توجد عطل مطابقة', 'No matching holidays')} />}
         {items.length > 0 && (
           <div className="table-wrap">
             <table className="tbl">
-              <thead><tr><th>التاريخ</th><th>الاسم</th><th>الفرع</th><th>إجراءات</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>{tr('التاريخ', 'Date')}</th>
+                  <th>{tr('الاسم', 'Name')}</th>
+                  <th>{tr('الفرع', 'Branch')}</th>
+                  <th>{tr('إجراءات', 'Actions')}</th>
+                </tr>
+              </thead>
               <tbody>
                 {items.map((h) => (
                   <tr key={h.id}>
-                    <td>{fmtDate(h.date)}</td>
+                    <td>{fmtDate(h.date, lang)}</td>
                     <td>{h.name}</td>
-                    <td>{h.branch_id == null ? 'عامة — كل الفروع' : (byId.get(h.branch_id)?.name || `#${h.branch_id}`)}</td>
                     <td>
-                      <button className="btn small danger" onClick={() => remove(h)}>حذف</button>
+                      {h.branch_id == null
+                        ? tr('عامة — كل الفروع', 'Global — All Branches')
+                        : (byId.get(h.branch_id)?.name || `#${h.branch_id}`)}
+                    </td>
+                    <td>
+                      <button className="btn small danger" onClick={() => remove(h)}>
+                        {tr('حذف', 'Delete')}
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -99,7 +127,7 @@ function HolidaysTab() {
         <HolidayFormModal
           branches={branches}
           onClose={() => setShowForm(false)}
-          onDone={() => { setShowForm(false); setNotice('تمت إضافة العطلة'); list.reload(); }}
+          onDone={() => { setShowForm(false); setNotice(tr('تمت إضافة العطلة', 'Holiday added')); list.reload(); }}
         />
       )}
     </div>
@@ -107,6 +135,7 @@ function HolidaysTab() {
 }
 
 function HolidayFormModal({ branches, onClose, onDone }) {
+  const { tr } = useLang();
   const [f, setF] = useState({ branch_id: '', date: '', name: '' });
   const [errors, setErrors] = useState(null);
   const [error, setError] = useState(null);
@@ -129,21 +158,34 @@ function HolidayFormModal({ branches, onClose, onDone }) {
   };
 
   return (
-    <Modal title="عطلة جديدة" onClose={onClose}>
+    <Modal title={tr('عطلة جديدة', 'New Holiday')} onClose={onClose}>
       <form onSubmit={submit}>
         <ErrorBox error={error} />
-        <Field label="الفرع" name="branch_id" errors={errors} hint="اتركه فارغاً لعطلة عامة تشمل كل الفروع">
-          <Select name="branch_id" value={f.branch_id} onChange={set('branch_id')} placeholder="عامة — كل الفروع" options={optionsFromList(branches, 'id', (b) => b.name)} />
+        <Field
+          label={tr('الفرع', 'Branch')}
+          name="branch_id"
+          errors={errors}
+          hint={tr('اتركه فارغاً لعطلة عامة تشمل كل الفروع', 'Leave empty for a global holiday across all branches')}
+        >
+          <Select
+            name="branch_id"
+            value={f.branch_id}
+            onChange={set('branch_id')}
+            placeholder={tr('عامة — كل الفروع', 'Global — All Branches')}
+            options={optionsFromList(branches, 'id', (b) => b.name)}
+          />
         </Field>
-        <Field label="التاريخ" name="date" errors={errors}>
+        <Field label={tr('التاريخ', 'Date')} name="date" errors={errors}>
           <input name="date" type="date" min={today} value={f.date} onChange={set('date')} required />
         </Field>
-        <Field label="اسم العطلة" name="name" errors={errors}>
-          <input name="name" value={f.name} onChange={set('name')} placeholder="مثال: عيد الفطر" required />
+        <Field label={tr('اسم العطلة', 'Holiday Name')} name="name" errors={errors}>
+          <input name="name" value={f.name} onChange={set('name')} placeholder={tr('مثال: عيد الفطر', 'e.g., Eid Al-Fitr')} required />
         </Field>
         <div className="btn-row">
-          <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>
-          <button type="button" className="btn" onClick={onClose}>إلغاء</button>
+          <button className="btn primary" disabled={busy}>
+            {busy ? tr('جارٍ الحفظ…', 'Saving…') : tr('حفظ', 'Save')}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>{tr('إلغاء', 'Cancel')}</button>
         </div>
       </form>
     </Modal>
@@ -152,6 +194,7 @@ function HolidayFormModal({ branches, onClose, onDone }) {
 
 /* ------------------------------ Working days ------------------------------ */
 function WorkingDaysTab() {
+  const { tr } = useLang();
   const { items: branches } = useBranches();
   const [branchId, setBranchId] = useState('');
 
@@ -164,25 +207,39 @@ function WorkingDaysTab() {
   return (
     <div>
       <div className="toolbar">
-        <Field label="الفرع" hint="اختر فرعاً لعرض وتعديل أسبوع دوامه">
+        <Field label={tr('الفرع', 'Branch')} hint={tr('اختر فرعاً لعرض وتعديل أسبوع دوامه', 'Select a branch to view and edit its weekly schedule')}>
           <Select
-            name="branch" value={branchId} onChange={(e) => setBranchId(e.target.value)}
-            placeholder="اختر الفرع…" options={optionsFromList(branches, 'id', (b) => b.name)}
+            name="branch"
+            value={branchId}
+            onChange={(e) => setBranchId(e.target.value)}
+            placeholder={tr('اختر الفرع…', 'Select branch…')}
+            options={optionsFromList(branches, 'id', (b) => b.name)}
           />
         </Field>
       </div>
 
-      {!branchId && <Empty text="اختر فرعاً أولاً — أيام العمل تُدار لكل فرع على حدة" />}
+      {!branchId && <Empty text={tr('اختر فرعاً أولاً — أيام العمل تُدار لكل فرع على حدة', 'Select a branch first — working days are managed per branch')} />}
       {branchId && week.loading && <Spinner />}
       <ErrorBox error={week.error} onRetry={week.reload} />
       {branchId && !week.loading && !week.error && days.length > 0 && (
         <div className="card">
           <div className="page-sub" style={{ marginBottom: 12 }}>
-            الأسبوع الافتراضي: السبت–الخميس مفتوح 08:00–16:00، والجمعة مغلقة. أي يوم بلا صف محفوظ يظهر بهذه القيم الافتراضية.
+            {tr(
+              'الأسبوع الافتراضي: السبت–الخميس مفتوح 08:00–16:00، والجمعة مغلقة. أي يوم بلا صف محفوظ يظهر بهذه القيم الافتراضية.',
+              'Default week: Saturday–Thursday open 08:00–16:00, Friday closed. Days without a saved record display these defaults.',
+            )}
           </div>
           <div className="table-wrap">
             <table className="tbl">
-              <thead><tr><th>اليوم</th><th>مفتوح؟</th><th>من</th><th>إلى</th><th>إجراء</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>{tr('اليوم', 'Day')}</th>
+                  <th>{tr('مفتوح؟', 'Open?')}</th>
+                  <th>{tr('من', 'From')}</th>
+                  <th>{tr('إلى', 'To')}</th>
+                  <th>{tr('إجراء', 'Action')}</th>
+                </tr>
+              </thead>
               <tbody>
                 {days.map((d) => (
                   <WorkingDayRow key={`${branchId}-${d.weekday}`} branchId={Number(branchId)} day={d} />
@@ -197,6 +254,7 @@ function WorkingDaysTab() {
 }
 
 function WorkingDayRow({ branchId, day }) {
+  const { lang, tr } = useLang();
   const [isOpen, setIsOpen] = useState(!!day.is_open);
   const [openTime, setOpenTime] = useState(day.open_time || '08:00');
   const [closeTime, setCloseTime] = useState(day.close_time || '16:00');
@@ -216,7 +274,7 @@ function WorkingDayRow({ branchId, day }) {
         open_time: isOpen ? openTime : null,
         close_time: isOpen ? closeTime : null,
       });
-      setNotice('تم الحفظ');
+      setNotice(tr('تم الحفظ', 'Saved'));
     } catch (err) {
       setErrors(err.errors || null);
       setError(err.errors ? null : err);
@@ -225,10 +283,11 @@ function WorkingDayRow({ branchId, day }) {
 
   return (
     <tr>
-      <td><strong>{label(WEEKDAYS, day.weekday)}</strong></td>
+      <td><strong>{label(WEEKDAYS, day.weekday, lang)}</strong></td>
       <td>
         <label className="checkbox-line" style={{ marginBottom: 0 }}>
-          <input type="checkbox" checked={isOpen} onChange={(e) => setIsOpen(e.target.checked)} /> {isOpen ? 'مفتوح' : 'مغلق'}
+          <input type="checkbox" checked={isOpen} onChange={(e) => setIsOpen(e.target.checked)} />{' '}
+          {isOpen ? tr('مفتوح', 'Open') : tr('مغلق', 'Closed')}
         </label>
       </td>
       <td>
@@ -241,7 +300,9 @@ function WorkingDayRow({ branchId, day }) {
       </td>
       <td>
         <div className="btn-row">
-          <button className="btn small primary" disabled={busy || !dirty} onClick={save}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>
+          <button className="btn small primary" disabled={busy || !dirty} onClick={save}>
+            {busy ? tr('جارٍ الحفظ…', 'Saving…') : tr('حفظ', 'Save')}
+          </button>
           {notice && <span style={{ color: 'var(--ok)', fontSize: 12.5 }}>{notice}</span>}
         </div>
         {error && <div style={{ color: 'var(--danger)', fontSize: 12.5, marginTop: 4 }}>{error.message}</div>}

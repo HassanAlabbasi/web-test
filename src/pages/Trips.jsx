@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useFetch, pageOf } from '../hooks/useFetch';
 import { fleetApi, referenceApi, tripsApi } from '../api/endpoints';
 import { Empty, ErrorBox, Field, Modal, Pagination, Select, Spinner, optionsFrom, optionsFromList } from '../components/ui';
+import { useLang } from '../i18n/LanguageContext';
 import { SHIPMENT_STATUSES, TRIP_STATUSES, fmtDateTime, fmtNum, label, statusBadgeClass } from '../utils/labels';
 
 function useBranchNames() {
@@ -11,6 +12,7 @@ function useBranchNames() {
 }
 
 export function TripsList() {
+  const { lang, tr } = useLang();
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const [showCreate, setShowCreate] = useState(false);
@@ -22,34 +24,55 @@ export function TripsList() {
 
   return (
     <div>
-      <h1 className="page-title">الرحلات</h1>
-      <div className="page-sub">رحلات النقل بين الفروع: إنشاء، إسناد شحنات، مغادرة ووصول</div>
+      <h1 className="page-title">{tr('الرحلات', 'Trips')}</h1>
+      <div className="page-sub">
+        {tr('رحلات النقل بين الفروع: إنشاء، إسناد شحنات، مغادرة ووصول', 'Inter-branch transport trips: create, assign shipments, depart, and arrive')}
+      </div>
       {notice && <div className="alert ok">{notice}</div>}
       <div className="toolbar">
-        <Field label="الحالة">
-          <Select name="status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} placeholder="كل الحالات" options={optionsFrom(TRIP_STATUSES)} />
+        <Field label={tr('الحالة', 'Status')}>
+          <Select
+            name="status"
+            value={status}
+            onChange={(e) => { setStatus(e.target.value); setPage(1); }}
+            placeholder={tr('كل الحالات', 'All Statuses')}
+            options={optionsFrom(TRIP_STATUSES, lang)}
+          />
         </Field>
-        <button className="btn primary" onClick={() => setShowCreate(true)}>+ رحلة جديدة</button>
+        <button className="btn primary" onClick={() => setShowCreate(true)}>
+          {tr('+ رحلة جديدة', '+ New Trip')}
+        </button>
       </div>
       <div className="card">
         {list.loading && <Spinner />}
         <ErrorBox error={list.error} onRetry={list.reload} />
-        {!list.loading && items.length === 0 && <Empty text="لا توجد رحلات مطابقة" />}
+        {!list.loading && items.length === 0 && <Empty text={tr('لا توجد رحلات مطابقة', 'No matching trips')} />}
         {items.length > 0 && (
           <div className="table-wrap">
-            <table className="tbl">
-              <thead><tr><th>رقم الرحلة</th><th>من</th><th>إلى</th><th>الحالة</th><th>الشحنات</th><th>الوزن (كغ)</th><th>المغادرة</th><th>الوصول</th></tr></thead>
+            <table className="tbl fy-tabular">
+              <thead>
+                <tr>
+                  <th>{tr('رقم الرحلة', 'Trip #')}</th>
+                  <th>{tr('من', 'From')}</th>
+                  <th>{tr('إلى', 'To')}</th>
+                  <th>{tr('الحالة', 'Status')}</th>
+                  <th>{tr('الشحنات', 'Shipments')}</th>
+                  <th>{tr('الوزن (كغ)', 'Weight (kg)')}</th>
+                  <th>{tr('المغادرة', 'Departed')}</th>
+                  <th>{tr('الوصول', 'Arrived')}</th>
+                </tr>
+              </thead>
               <tbody>
                 {items.map((t) => (
                   <tr key={t.id} className="clickable" onClick={() => { window.location.hash = `#/trips/${t.id}`; }}>
                     <td>{t.trip_number || `#${t.id}`}</td>
                     <td>{byId.get(t.source_branch_id) || `#${t.source_branch_id}`}</td>
                     <td>{byId.get(t.destination_branch_id) || `#${t.destination_branch_id}`}</td>
-                    <td><span className={`badge ${statusBadgeClass(t.status)}`}>{label(TRIP_STATUSES, t.status)}</span></td>
+                    <td><span className={`badge ${statusBadgeClass(t.status)}`}>{label(TRIP_STATUSES, t.status, lang)}</span></td>
                     <td>{fmtNum(t.shipments_count)}</td>
                     <td>{fmtNum(t.total_weight)}</td>
-                    <td>{fmtDateTime(t.departed_at)}</td>
-                    <td>{fmtDateTime(t.arrived_at)}</td>
+                    <td>{fmtDateTime(t.departed_at, lang)}</td>
+                    <td>{fmtDateTime(t.arrived_at, lang)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -59,14 +82,15 @@ export function TripsList() {
         <Pagination meta={meta} onPage={setPage} />
       </div>
       {showCreate && (
-        <TripCreateModal onClose={() => setShowCreate(false)} onDone={() => { setShowCreate(false); setNotice('تم إنشاء الرحلة'); list.reload(); }} />
+        <TripCreateModal
+          onClose={() => setShowCreate(false)}
+          onDone={() => { setShowCreate(false); setNotice(tr('تم إنشاء الرحلة', 'Trip created')); list.reload(); }}
+        />
       )}
     </div>
   );
 }
 
-// Driver / vehicle pickers: both lists are admin-only endpoints, and this
-// console is admin-only, so selects are always available.
 function useDriverVehicleOptions() {
   const [drivers, setDrivers] = useState(null);
   const [vehicles, setVehicles] = useState(null);
@@ -78,20 +102,39 @@ function useDriverVehicleOptions() {
 }
 
 function DriverVehicleFields({ form, set, errors, opts }) {
+  const { tr } = useLang();
   const { drivers, vehicles } = opts;
   return (
     <>
-      <Field label="السائق" name="driver_user_id" errors={errors} hint={drivers && drivers.length === 0 ? 'لا يوجد سائقون بعد — أنشئ حساب سائق أولاً' : undefined}>
-        <Select name="driver_user_id" value={form.driver_user_id} onChange={set('driver_user_id')} placeholder="اختر السائق…" options={optionsFromList(drivers || [], 'id', (d) => `${d.full_name} — ${d.phone}`)} />
+      <Field
+        label={tr('السائق', 'Driver')}
+        name="driver_user_id"
+        errors={errors}
+        hint={drivers && drivers.length === 0 ? tr('لا يوجد سائقون بعد — أنشئ حساب سائق أولاً', 'No drivers yet — create a driver account first') : undefined}
+      >
+        <Select
+          name="driver_user_id"
+          value={form.driver_user_id}
+          onChange={set('driver_user_id')}
+          placeholder={tr('اختر السائق…', 'Select driver…')}
+          options={optionsFromList(drivers || [], 'id', (d) => `${d.full_name} — ${d.phone}`)}
+        />
       </Field>
-      <Field label="المركبة (اختياري)" name="vehicle_id" errors={errors}>
-        <Select name="vehicle_id" value={form.vehicle_id} onChange={set('vehicle_id')} placeholder="بدون مركبة" options={optionsFromList(vehicles || [], 'id', (v) => `${v.plate_number} — ${v.model}`)} />
+      <Field label={tr('المركبة (اختياري)', 'Vehicle (Optional)')} name="vehicle_id" errors={errors}>
+        <Select
+          name="vehicle_id"
+          value={form.vehicle_id}
+          onChange={set('vehicle_id')}
+          placeholder={tr('بدون مركبة', 'No vehicle')}
+          options={optionsFromList(vehicles || [], 'id', (v) => `${v.plate_number} — ${v.model}`)}
+        />
       </Field>
     </>
   );
 }
 
 function TripCreateModal({ onClose, onDone }) {
+  const { tr } = useLang();
   const { branches } = useBranchNames();
   const opts = useDriverVehicleOptions();
   const [f, setF] = useState({ source_branch_id: '', destination_branch_id: '', driver_user_id: '', vehicle_id: '', notes: '' });
@@ -117,22 +160,24 @@ function TripCreateModal({ onClose, onDone }) {
   };
 
   return (
-    <Modal title="رحلة جديدة" onClose={onClose}>
+    <Modal title={tr('رحلة جديدة', 'New Trip')} onClose={onClose}>
       <form onSubmit={submit}>
         <ErrorBox error={error} />
-        <Field label="فرع المصدر" name="source_branch_id" errors={errors}>
-          <Select name="source_branch_id" value={f.source_branch_id} onChange={set('source_branch_id')} placeholder="اختر…" options={optionsFromList(branches, 'id', (b) => b.name)} />
+        <Field label={tr('فرع المصدر', 'Origin Branch')} name="source_branch_id" errors={errors}>
+          <Select name="source_branch_id" value={f.source_branch_id} onChange={set('source_branch_id')} placeholder={tr('اختر…', 'Select…')} options={optionsFromList(branches, 'id', (b) => b.name)} />
         </Field>
-        <Field label="فرع الوجهة" name="destination_branch_id" errors={errors}>
-          <Select name="destination_branch_id" value={f.destination_branch_id} onChange={set('destination_branch_id')} placeholder="اختر…" options={optionsFromList(branches, 'id', (b) => b.name)} />
+        <Field label={tr('فرع الوجهة', 'Destination Branch')} name="destination_branch_id" errors={errors}>
+          <Select name="destination_branch_id" value={f.destination_branch_id} onChange={set('destination_branch_id')} placeholder={tr('اختر…', 'Select…')} options={optionsFromList(branches, 'id', (b) => b.name)} />
         </Field>
         <DriverVehicleFields form={f} set={set} errors={errors} opts={opts} />
-        <Field label="ملاحظات" name="notes" errors={errors}>
+        <Field label={tr('ملاحظات', 'Notes')} name="notes" errors={errors}>
           <textarea name="notes" value={f.notes} onChange={set('notes')} rows={2} style={{ width: '100%' }} />
         </Field>
         <div className="btn-row">
-          <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الإنشاء…' : 'إنشاء الرحلة'}</button>
-          <button type="button" className="btn" onClick={onClose}>إلغاء</button>
+          <button className="btn primary" disabled={busy}>
+            {busy ? tr('جارٍ الإنشاء…', 'Creating…') : tr('إنشاء الرحلة', 'Create Trip')}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>{tr('إلغاء', 'Cancel')}</button>
         </div>
       </form>
     </Modal>
@@ -140,6 +185,7 @@ function TripCreateModal({ onClose, onDone }) {
 }
 
 export function TripDetail({ tripId }) {
+  const { lang, tr } = useLang();
   const { byId } = useBranchNames();
   const detail = useFetch(() => tripsApi.get(tripId), [tripId]);
   const trip = detail.data?.trip;
@@ -150,6 +196,7 @@ export function TripDetail({ tripId }) {
   const [busy, setBusy] = useState(false);
   const [showArrive, setShowArrive] = useState(false);
   const [departOtp, setDepartOtp] = useState(null);
+  const alignStart = lang === 'ar' ? 'right' : 'left';
 
   const act = async (fn, okMsg) => {
     setBusy(true);
@@ -160,9 +207,6 @@ export function TripDetail({ tripId }) {
     finally { setBusy(false); }
   };
 
-  // Depart returns the one trip OTP (the same code the driver shows at the
-  // source handover and at the destination receipt). Surface it — the
-  // general trip resource deliberately never carries it.
   const depart = async () => {
     setBusy(true);
     setActionError(null);
@@ -171,7 +215,7 @@ export function TripDetail({ tripId }) {
     try {
       const res = await tripsApi.depart(trip.id);
       setDepartOtp(res.otp_code || null);
-      setNotice('بدأت الرحلة — الشحنات الآن في الطريق');
+      setNotice(tr('بدأت الرحلة — الشحنات الآن في الطريق', 'Trip departed — shipments are now in transit'));
       await detail.reload();
     } catch (err) { setActionError(err); }
     finally { setBusy(false); }
@@ -183,7 +227,7 @@ export function TripDetail({ tripId }) {
     try {
       await tripsApi.assignShipment(tripId, Number(assignId));
       setAssignId('');
-      setNotice('تمت إضافة الشحنة إلى الرحلة');
+      setNotice(tr('تمت إضافة الشحنة إلى الرحلة', 'Shipment assigned to trip'));
       detail.reload();
     } catch (err) {
       setAssignErrors(err.errors || null);
@@ -193,13 +237,19 @@ export function TripDetail({ tripId }) {
 
   return (
     <div>
-      <div style={{ marginBottom: 10 }}><a href="#/trips">→ عودة إلى الرحلات</a></div>
-      <h1 className="page-title">تفاصيل الرحلة {trip?.trip_number || ''}</h1>
+      <div style={{ marginBottom: 10 }}>
+        <a href="#/trips">{tr('→ عودة إلى الرحلات', '← Back to Trips')}</a>
+      </div>
+      <h1 className="page-title">{tr('تفاصيل الرحلة', 'Trip Details')} {trip?.trip_number || ''}</h1>
       {notice && <div className="alert ok">{notice}</div>}
       {departOtp && (
         <div className="alert info">
-          رمز الرحلة (OTP): <strong dir="ltr" style={{ fontSize: 18 }}>{departOtp}</strong> — أعطِ هذا الرمز للسائق؛
-          يُظهره السائق نفسه عند تسليم الشحنات في فرع المصدر وعند الاستلام في فرع الوجهة.
+          {tr('رمز الرحلة (OTP):', 'Trip OTP Code:')}{' '}
+          <strong dir="ltr" style={{ fontSize: 18 }}>{departOtp}</strong> —{' '}
+          {tr(
+            'أعطِ هذا الرمز للسائق؛ يُظهره السائق نفسه عند تسليم الشحنات في فرع المصدر وعند الاستلام في فرع الوجهة.',
+            'Share this code with the driver; the driver presents it at source handover and destination receipt.',
+          )}
         </div>
       )}
       <ErrorBox error={actionError} />
@@ -209,61 +259,110 @@ export function TripDetail({ tripId }) {
         <>
           <div className="card" style={{ marginBottom: 16 }}>
             <dl className="kv">
-              <dt>الحالة</dt><dd><span className={`badge ${statusBadgeClass(trip.status)}`}>{label(TRIP_STATUSES, trip.status)}</span></dd>
-              <dt>من فرع</dt><dd>{byId.get(trip.source_branch_id) || `#${trip.source_branch_id}`}</dd>
-              <dt>إلى فرع</dt><dd>{byId.get(trip.destination_branch_id) || `#${trip.destination_branch_id}`}</dd>
-              <dt>السائق</dt><dd>مستخدم #{trip.driver_user_id}</dd>
-              <dt>المركبة</dt><dd>{trip.vehicle_id ? `#${trip.vehicle_id}` : '—'}</dd>
-              <dt>عدد الشحنات</dt><dd>{fmtNum(trip.shipments_count)}</dd>
-              <dt>الوزن الإجمالي</dt><dd>{fmtNum(trip.total_weight)} كغ</dd>
-              <dt>المغادرة</dt><dd>{fmtDateTime(trip.departed_at)}</dd>
-              <dt>الوصول</dt><dd>{fmtDateTime(trip.arrived_at)}</dd>
-              {trip.notes && (<><dt>ملاحظات</dt><dd>{trip.notes}</dd></>)}
+              <dt>{tr('الحالة', 'Status')}</dt>
+              <dd><span className={`badge ${statusBadgeClass(trip.status)}`}>{label(TRIP_STATUSES, trip.status, lang)}</span></dd>
+              <dt>{tr('من فرع', 'From Branch')}</dt>
+              <dd>{byId.get(trip.source_branch_id) || `#${trip.source_branch_id}`}</dd>
+              <dt>{tr('إلى فرع', 'To Branch')}</dt>
+              <dd>{byId.get(trip.destination_branch_id) || `#${trip.destination_branch_id}`}</dd>
+              <dt>{tr('السائق', 'Driver')}</dt>
+              <dd>{tr('مستخدم', 'User')} #{trip.driver_user_id}</dd>
+              <dt>{tr('المركبة', 'Vehicle')}</dt>
+              <dd>{trip.vehicle_id ? `#${trip.vehicle_id}` : '—'}</dd>
+              <dt>{tr('عدد الشحنات', 'Shipments Count')}</dt>
+              <dd>{fmtNum(trip.shipments_count)}</dd>
+              <dt>{tr('الوزن الإجمالي', 'Total Weight')}</dt>
+              <dd>{fmtNum(trip.total_weight)} {tr('كغ', 'kg')}</dd>
+              <dt>{tr('المغادرة', 'Departed At')}</dt>
+              <dd>{fmtDateTime(trip.departed_at, lang)}</dd>
+              <dt>{tr('الوصول', 'Arrived At')}</dt>
+              <dd>{fmtDateTime(trip.arrived_at, lang)}</dd>
+              {trip.notes && (<><dt>{tr('ملاحظات', 'Notes')}</dt><dd>{trip.notes}</dd></>)}
             </dl>
             <div className="btn-row" style={{ marginTop: 14 }}>
               {trip.status === 'scheduled' && (
-                <button className="btn teal" disabled={busy} onClick={depart}>بدء الرحلة (مغادرة)</button>
+                <button className="btn teal" disabled={busy} onClick={depart}>
+                  {tr('بدء الرحلة (مغادرة)', 'Start Trip (Depart)')}
+                </button>
               )}
               {trip.status === 'in_progress' && (
-                <button className="btn teal" disabled={busy} onClick={() => setShowArrive(true)}>تسجيل الوصول</button>
+                <button className="btn teal" disabled={busy} onClick={() => setShowArrive(true)}>
+                  {tr('تسجيل الوصول', 'Record Arrival')}
+                </button>
               )}
               {(trip.status === 'scheduled' || trip.status === 'in_progress') && (
-                <button className="btn danger" disabled={busy} onClick={() => { if (window.confirm('إلغاء هذه الرحلة؟')) act(() => tripsApi.cancel(trip.id), 'تم إلغاء الرحلة'); }}>إلغاء الرحلة</button>
+                <button
+                  className="btn danger"
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm(tr('إلغاء هذه الرحلة؟', 'Cancel this trip?'))) {
+                      act(() => tripsApi.cancel(trip.id), tr('تم إلغاء الرحلة', 'Trip cancelled'));
+                    }
+                  }}
+                >
+                  {tr('إلغاء الرحلة', 'Cancel Trip')}
+                </button>
               )}
             </div>
             <div className="page-sub" style={{ marginTop: 8, marginBottom: 0 }}>
-              المغادرة والوصول ينفذهما السائق أو موظف الفرع المعني؛ إن رفض الخادم الإجراء من حساب المدير فستظهر رسالته هنا.
+              {tr(
+                'المغادرة والوصول ينفذهما السائق أو موظف الفرع المعني؛ إن رفض الخادم الإجراء من حساب المدير فستظهر رسالته هنا.',
+                'Departure and arrival are executed by the driver or assigned branch staff; if the server rejects the action from an admin session, the message appears here.',
+              )}
             </div>
           </div>
 
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>شحنات الرحلة</h3>
+            <h3 className="fy-card-title mb-3">{tr('شحنات الرحلة', 'Trip Shipments')}</h3>
             {trip.status === 'scheduled' && (
               <form onSubmit={assign} style={{ marginBottom: 14 }}>
                 <div className="btn-row">
                   <div style={{ minWidth: 220 }}>
                     <Field name="shipment_id" errors={assignErrors}>
-                      <input name="shipment_id" type="number" min="1" value={assignId} onChange={(e) => setAssignId(e.target.value)} placeholder="معرّف الشحنة (ID)" required />
+                      <input
+                        name="shipment_id"
+                        type="number"
+                        min="1"
+                        value={assignId}
+                        onChange={(e) => setAssignId(e.target.value)}
+                        placeholder={tr('معرّف الشحنة (ID)', 'Shipment ID')}
+                        required
+                      />
                     </Field>
                   </div>
-                  <button className="btn primary small">إضافة شحنة</button>
+                  <button className="btn primary small">{tr('إضافة شحنة', 'Assign Shipment')}</button>
                 </div>
               </form>
             )}
-            {(!trip.shipments || trip.shipments.length === 0) && <Empty text="لا توجد شحنات مسندة بعد" />}
+            {(!trip.shipments || trip.shipments.length === 0) && (
+              <Empty text={tr('لا توجد شحنات مسندة بعد', 'No shipments assigned yet')} />
+            )}
             {trip.shipments && trip.shipments.length > 0 && (
               <div className="table-wrap">
-                <table className="tbl">
-                  <thead><tr><th>رقم التتبع</th><th>الحالة</th><th>الوزن (كغ)</th>{trip.status === 'scheduled' && <th>إجراء</th>}</tr></thead>
+                <table className="tbl fy-tabular">
+                  <thead>
+                    <tr>
+                      <th>{tr('رقم التتبع', 'Tracking #')}</th>
+                      <th>{tr('الحالة', 'Status')}</th>
+                      <th>{tr('الوزن (كغ)', 'Weight (kg)')}</th>
+                      {trip.status === 'scheduled' && <th>{tr('إجراء', 'Action')}</th>}
+                    </tr>
+                  </thead>
                   <tbody>
                     {trip.shipments.map((s) => (
                       <tr key={s.id}>
-                        <td dir="ltr" style={{ textAlign: 'right' }}>{s.tracking_number}</td>
-                        <td><span className={`badge ${statusBadgeClass(s.status)}`}>{label(SHIPMENT_STATUSES, s.status)}</span></td>
+                        <td dir="ltr" style={{ textAlign: alignStart }}>{s.tracking_number}</td>
+                        <td><span className={`badge ${statusBadgeClass(s.status)}`}>{label(SHIPMENT_STATUSES, s.status, lang)}</span></td>
                         <td>{fmtNum(s.total_weight)}</td>
                         {trip.status === 'scheduled' && (
                           <td>
-                            <button className="btn small danger" disabled={busy} onClick={() => act(() => tripsApi.unassignShipment(trip.id, s.id), 'تمت إزالة الشحنة من الرحلة')}>إزالة</button>
+                            <button
+                              className="btn small danger"
+                              disabled={busy}
+                              onClick={() => act(() => tripsApi.unassignShipment(trip.id, s.id), tr('تمت إزالة الشحنة من الرحلة', 'Shipment removed from trip'))}
+                            >
+                              {tr('إزالة', 'Remove')}
+                            </button>
                           </td>
                         )}
                       </tr>
@@ -278,7 +377,7 @@ export function TripDetail({ tripId }) {
             <ArriveOtpModal
               trip={trip}
               onClose={() => setShowArrive(false)}
-              onDone={() => { setShowArrive(false); setNotice('وصلت الرحلة إلى فرع الوجهة'); detail.reload(); }}
+              onDone={() => { setShowArrive(false); setNotice(tr('وصلت الرحلة إلى فرع الوجهة', 'Trip arrived at destination branch')); detail.reload(); }}
             />
           )}
         </>
@@ -287,9 +386,8 @@ export function TripDetail({ tripId }) {
   );
 }
 
-// Arrival requires the same 6-digit trip OTP the driver shows at the
-// destination receipt (generated at depart, one code per trip).
 function ArriveOtpModal({ trip, onClose, onDone }) {
+  const { lang, tr } = useLang();
   const [code, setCode] = useState('');
   const [errors, setErrors] = useState(null);
   const [error, setError] = useState(null);
@@ -308,22 +406,31 @@ function ArriveOtpModal({ trip, onClose, onDone }) {
   };
 
   return (
-    <Modal title={`تسجيل وصول الرحلة ${trip.trip_number || ''}`} onClose={onClose}>
+    <Modal title={`${tr('تسجيل وصول الرحلة', 'Record Trip Arrival')} ${trip.trip_number || ''}`} onClose={onClose}>
       <form onSubmit={submit}>
         <ErrorBox error={error} />
         <div className="page-sub">
-          أدخل رمز الرحلة (OTP) المكوّن من 6 أرقام الذي يُظهره السائق عند الاستلام في فرع الوجهة.
-          رمز خاطئ أو مفقود يرفضه الخادم برسالة خطأ.
+          {tr(
+            'أدخل رمز الرحلة (OTP) المكوّن من 6 أرقام الذي يُظهره السائق عند الاستلام في فرع الوجهة. رمز خاطئ أو مفقود يرفضه الخادم برسالة خطأ.',
+            'Enter the 6-digit trip OTP presented by the driver at destination receipt. Invalid or missing codes are rejected by the server.',
+          )}
         </div>
-        <Field label="رمز الرحلة (OTP)" name="code" errors={errors}>
+        <Field label={tr('رمز الرحلة (OTP)', 'Trip OTP Code')} name="code" errors={errors}>
           <input
-            name="code" value={code} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-            placeholder="6 أرقام" dir="ltr" style={{ textAlign: 'right', letterSpacing: 4, fontSize: 18 }} required
+            name="code"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
+            placeholder={tr('6 أرقام', '6 digits')}
+            dir="ltr"
+            style={{ textAlign: lang === 'ar' ? 'right' : 'left', letterSpacing: 4, fontSize: 18 }}
+            required
           />
         </Field>
         <div className="btn-row">
-          <button className="btn primary" disabled={busy || code.length !== 6}>{busy ? 'جارٍ التحقق…' : 'تأكيد الوصول'}</button>
-          <button type="button" className="btn" onClick={onClose}>إلغاء</button>
+          <button className="btn primary" disabled={busy || code.length !== 6}>
+            {busy ? tr('جارٍ التحقق…', 'Verifying…') : tr('تأكيد الوصول', 'Confirm Arrival')}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>{tr('إلغاء', 'Cancel')}</button>
         </div>
       </form>
     </Modal>
