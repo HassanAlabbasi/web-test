@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { useFetch, pageOf } from '../hooks/useFetch';
 import { jobsApi } from '../api/endpoints';
 import { Empty, ErrorBox, Field, Modal, Spinner } from '../components/ui';
+import { useLang } from '../i18n/LanguageContext';
 
-// Job-title management (the `jobs` table backing employee profiles).
-// Delete is guarded server-side: a job linked to any employee returns 422
-// with a `job` field error, surfaced here as a plain message.
 export default function Jobs() {
+  const { tr } = useLang();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -16,16 +15,14 @@ export default function Jobs() {
   const { items } = pageOf(list.data);
 
   const remove = async (job) => {
-    if (!window.confirm(`حذف وظيفة «${job.name}»؟`)) return;
+    if (!window.confirm(tr(`حذف وظيفة «${job.name}»؟`, `Delete job title "${job.name}"?`))) return;
     setActionError(null);
     setNotice(null);
     try {
       await jobsApi.remove(job.id);
-      setNotice('تم حذف الوظيفة');
+      setNotice(tr('تم حذف الوظيفة', 'Job title deleted'));
       list.reload();
     } catch (err) {
-      // The 422 guard ("linked to current employees") arrives as a field
-      // error under `job`; show its message instead of the generic one.
       const guard = err.errors?.job?.[0];
       setActionError(guard ? new Error(guard) : err);
     }
@@ -33,31 +30,44 @@ export default function Jobs() {
 
   return (
     <div>
-      <h1 className="page-title">الوظائف</h1>
-      <div className="page-sub">المسميات الوظيفية المتاحة لملفات الموظفين — تُدار من هنا وتظهر في نموذج الموظف</div>
+      <h1 className="page-title">{tr('الوظائف', 'Job Titles')}</h1>
+      <div className="page-sub">
+        {tr('المسميات الوظيفية المتاحة لملفات الموظفين — تُدار من هنا وتظهر في نموذج الموظف', 'Available job titles for employee profiles — managed here and selectable in the employee form')}
+      </div>
 
       {notice && <div className="alert ok">{notice}</div>}
       <ErrorBox error={actionError} />
       <div className="toolbar">
-        <button className="btn primary" onClick={() => { setEditing(null); setShowForm(true); }}>+ وظيفة جديدة</button>
+        <button className="btn primary" onClick={() => { setEditing(null); setShowForm(true); }}>
+          {tr('+ وظيفة جديدة', '+ New Job')}
+        </button>
       </div>
 
       <div className="card">
         {list.loading && <Spinner />}
         <ErrorBox error={list.error} onRetry={list.reload} />
-        {!list.loading && items.length === 0 && <Empty text="لا توجد وظائف بعد" />}
+        {!list.loading && items.length === 0 && <Empty text={tr('لا توجد وظائف بعد', 'No job titles yet')} />}
         {items.length > 0 && (
           <div className="table-wrap">
             <table className="tbl">
-              <thead><tr><th>الوظيفة</th><th>إجراءات</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>{tr('الوظيفة', 'Job Title')}</th>
+                  <th>{tr('إجراءات', 'Actions')}</th>
+                </tr>
+              </thead>
               <tbody>
                 {items.map((job) => (
                   <tr key={job.id}>
                     <td>{job.name}</td>
                     <td>
                       <div className="btn-row">
-                        <button className="btn small" onClick={() => { setEditing(job); setShowForm(true); }}>تعديل الاسم</button>
-                        <button className="btn small danger" onClick={() => remove(job)}>حذف</button>
+                        <button className="btn small" onClick={() => { setEditing(job); setShowForm(true); }}>
+                          {tr('تعديل الاسم', 'Rename')}
+                        </button>
+                        <button className="btn small danger" onClick={() => remove(job)}>
+                          {tr('حذف', 'Delete')}
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -72,7 +82,11 @@ export default function Jobs() {
         <JobFormModal
           job={editing}
           onClose={() => setShowForm(false)}
-          onDone={() => { setShowForm(false); setNotice(editing ? 'تم تحديث الوظيفة' : 'تمت إضافة الوظيفة'); list.reload(); }}
+          onDone={() => {
+            setShowForm(false);
+            setNotice(editing ? tr('تم تحديث الوظيفة', 'Job title updated') : tr('تمت إضافة الوظيفة', 'Job title added'));
+            list.reload();
+          }}
         />
       )}
     </div>
@@ -80,6 +94,7 @@ export default function Jobs() {
 }
 
 function JobFormModal({ job, onClose, onDone }) {
+  const { tr } = useLang();
   const isEdit = !!job;
   const [name, setName] = useState(job?.name || '');
   const [errors, setErrors] = useState(null);
@@ -107,15 +122,17 @@ function JobFormModal({ job, onClose, onDone }) {
   };
 
   return (
-    <Modal title={isEdit ? 'تعديل وظيفة' : 'وظيفة جديدة'} onClose={onClose}>
+    <Modal title={isEdit ? tr('تعديل وظيفة', 'Edit Job Title') : tr('وظيفة جديدة', 'New Job Title')} onClose={onClose}>
       <form onSubmit={submit}>
         <ErrorBox error={error} />
-        <Field label="اسم الوظيفة" name="name" errors={errors}>
+        <Field label={tr('اسم الوظيفة', 'Job Title Name')} name="name" errors={errors}>
           <input name="name" value={name} onChange={(e) => setName(e.target.value)} required />
         </Field>
         <div className="btn-row">
-          <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>
-          <button type="button" className="btn" onClick={onClose}>إلغاء</button>
+          <button className="btn primary" disabled={busy}>
+            {busy ? tr('جارٍ الحفظ…', 'Saving…') : tr('حفظ', 'Save')}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>{tr('إلغاء', 'Cancel')}</button>
         </div>
       </form>
     </Modal>

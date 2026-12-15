@@ -2,17 +2,25 @@ import { useMemo, useState } from 'react';
 import { useFetch, pageOf } from '../hooks/useFetch';
 import { fleetApi } from '../api/endpoints';
 import { Empty, ErrorBox, Field, Modal, Select, Spinner, optionsFrom, optionsFromList } from '../components/ui';
+import { useLang } from '../i18n/LanguageContext';
 import { USER_STATUSES, VEHICLE_STATUSES, VEHICLE_TYPES, fmtNum, label } from '../utils/labels';
 
 export default function Fleet() {
+  const { tr } = useLang();
   const [tab, setTab] = useState('vehicles');
   return (
     <div>
-      <h1 className="page-title">الأسطول والسائقون</h1>
-      <div className="page-sub">المركبات المسجلة على السائقين وقائمة السائقين ومركبات كل منهم</div>
+      <h1 className="page-title">{tr('الأسطول والسائقون', 'Fleet & Drivers')}</h1>
+      <div className="page-sub">
+        {tr('المركبات المسجلة على السائقين وقائمة السائقين ومركبات كل منهم', 'Registered vehicles assigned to drivers and the drivers directory')}
+      </div>
       <div className="tabs">
-        <button className={tab === 'vehicles' ? 'active' : ''} onClick={() => setTab('vehicles')}>المركبات</button>
-        <button className={tab === 'drivers' ? 'active' : ''} onClick={() => setTab('drivers')}>السائقون</button>
+        <button className={tab === 'vehicles' ? 'active' : ''} onClick={() => setTab('vehicles')}>
+          {tr('المركبات', 'Vehicles')}
+        </button>
+        <button className={tab === 'drivers' ? 'active' : ''} onClick={() => setTab('drivers')}>
+          {tr('السائقون', 'Drivers')}
+        </button>
       </div>
       {tab === 'vehicles' ? <VehiclesTab /> : <DriversTab />}
     </div>
@@ -20,6 +28,7 @@ export default function Fleet() {
 }
 
 function VehiclesTab() {
+  const { lang, tr } = useLang();
   const list = useFetch(() => fleetApi.vehicles(1, 100));
   const drivers = useFetch(() => fleetApi.drivers());
   const [form, setForm] = useState(null);
@@ -30,10 +39,13 @@ function VehiclesTab() {
   const driverById = useMemo(() => new Map(driverList.map((d) => [d.id, d])), [driverList]);
 
   const remove = async (v) => {
-    if (!window.confirm(`حذف المركبة «${v.plate_number}»؟`)) return;
+    if (!window.confirm(tr(`حذف المركبة «${v.plate_number}»؟`, `Delete vehicle "${v.plate_number}"?`))) return;
     setActionError(null);
-    try { await fleetApi.removeVehicle(v.id); setNotice('تم حذف المركبة'); list.reload(); }
-    catch (err) { setActionError(err); }
+    try {
+      await fleetApi.removeVehicle(v.id);
+      setNotice(tr('تم حذف المركبة', 'Vehicle deleted'));
+      list.reload();
+    } catch (err) { setActionError(err); }
   };
 
   return (
@@ -41,29 +53,45 @@ function VehiclesTab() {
       {notice && <div className="alert ok">{notice}</div>}
       <ErrorBox error={actionError} />
       <div className="toolbar">
-        <button className="btn primary" onClick={() => setForm({})}>+ مركبة جديدة</button>
+        <button className="btn primary" onClick={() => setForm({})}>
+          {tr('+ مركبة جديدة', '+ New Vehicle')}
+        </button>
       </div>
       <div className="card">
         {list.loading && <Spinner />}
         <ErrorBox error={list.error} onRetry={list.reload} />
-        {!list.loading && items.length === 0 && <Empty text="لا توجد مركبات بعد" />}
+        {!list.loading && items.length === 0 && <Empty text={tr('لا توجد مركبات بعد', 'No vehicles yet')} />}
         {items.length > 0 && (
           <div className="table-wrap">
-            <table className="tbl">
-              <thead><tr><th>رقم اللوحة</th><th>النوع</th><th>الموديل</th><th>السائق المالك</th><th>الحالة</th><th>الحمولة القصوى (كغ)</th><th>إجراءات</th></tr></thead>
+            <table className="tbl fy-tabular">
+              <thead>
+                <tr>
+                  <th>{tr('رقم اللوحة', 'Plate Number')}</th>
+                  <th>{tr('النوع', 'Type')}</th>
+                  <th>{tr('الموديل', 'Model')}</th>
+                  <th>{tr('السائق المالك', 'Assigned Driver')}</th>
+                  <th>{tr('الحالة', 'Status')}</th>
+                  <th>{tr('الحمولة القصوى (كغ)', 'Max Load (kg)')}</th>
+                  <th>{tr('إجراءات', 'Actions')}</th>
+                </tr>
+              </thead>
               <tbody>
                 {items.map((v) => (
                   <tr key={v.id}>
                     <td>{v.plate_number}</td>
-                    <td>{v.type_label || label(VEHICLE_TYPES, v.type)}</td>
+                    <td>{v.type_label || label(VEHICLE_TYPES, v.type, lang)}</td>
                     <td>{v.model}</td>
-                    <td>{driverById.get(v.user_id)?.full_name || `سائق #${v.user_id}`}</td>
-                    <td><span className={`badge ${v.status === 'active' ? 'green' : v.status === 'maintenance' ? 'amber' : 'gray'}`}>{label(VEHICLE_STATUSES, v.status)}</span></td>
+                    <td>{driverById.get(v.user_id)?.full_name || `${tr('سائق', 'Driver')} #${v.user_id}`}</td>
+                    <td>
+                      <span className={`badge ${v.status === 'active' ? 'green' : v.status === 'maintenance' ? 'amber' : 'gray'}`}>
+                        {label(VEHICLE_STATUSES, v.status, lang)}
+                      </span>
+                    </td>
                     <td>{fmtNum(v.max_load_kg)}</td>
                     <td>
                       <div className="btn-row">
-                        <button className="btn small" onClick={() => setForm(v)}>تعديل</button>
-                        <button className="btn small danger" onClick={() => remove(v)}>حذف</button>
+                        <button className="btn small" onClick={() => setForm(v)}>{tr('تعديل', 'Edit')}</button>
+                        <button className="btn small danger" onClick={() => remove(v)}>{tr('حذف', 'Delete')}</button>
                       </div>
                     </td>
                   </tr>
@@ -78,7 +106,7 @@ function VehiclesTab() {
           vehicle={form.id ? form : null}
           drivers={driverList}
           onClose={() => setForm(null)}
-          onDone={() => { setForm(null); setNotice('تم حفظ المركبة'); list.reload(); }}
+          onDone={() => { setForm(null); setNotice(tr('تم حفظ المركبة', 'Vehicle saved')); list.reload(); }}
         />
       )}
     </div>
@@ -86,6 +114,7 @@ function VehiclesTab() {
 }
 
 function VehicleForm({ vehicle, drivers, onClose, onDone }) {
+  const { lang, tr } = useLang();
   const [f, setF] = useState({
     user_id: vehicle?.user_id || '',
     type: vehicle?.type || 'truck',
@@ -100,7 +129,10 @@ function VehicleForm({ vehicle, drivers, onClose, onDone }) {
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
   // Vehicle types are a catalog (شاحنة / هيلوكس / دراجة نارية + added).
   const typesFetch = useFetch(() => fleetApi.vehicleTypes());
-  const typeOptions = (typesFetch.data?.data || []).map((t) => ({ value: t.code, label: t.name_ar }));
+  const typeOptions = (typesFetch.data?.data || []).map((t) => ({
+    value: t.code,
+    label: lang === 'en' ? (t.name_en || t.name_ar) : t.name_ar,
+  }));
   const [addingType, setAddingType] = useState(false);
   const [newType, setNewType] = useState({ name_ar: '', name_en: '' });
   const [typeError, setTypeError] = useState(null);
@@ -116,7 +148,7 @@ function VehicleForm({ vehicle, drivers, onClose, onDone }) {
       setAddingType(false);
       setNewType({ name_ar: '', name_en: '' });
     } catch (err) {
-      setTypeError(err.errors?.name_ar?.[0] || err.message || 'تعذر إضافة النوع');
+      setTypeError(err.errors?.name_ar?.[0] || err.message || tr('تعذر إضافة النوع', 'Could not add the type'));
     }
   };
 
@@ -140,54 +172,75 @@ function VehicleForm({ vehicle, drivers, onClose, onDone }) {
   };
 
   return (
-    <Modal title={vehicle ? `تعديل مركبة: ${vehicle.plate_number}` : 'مركبة جديدة'} onClose={onClose}>
+    <Modal title={vehicle ? `${tr('تعديل مركبة:', 'Edit Vehicle:')} ${vehicle.plate_number}` : tr('مركبة جديدة', 'New Vehicle')} onClose={onClose}>
       <form onSubmit={submit}>
         <ErrorBox error={error} />
-        <Field label="السائق المالك" name="user_id" errors={errors} hint={drivers.length === 0 ? 'لا يوجد سائقون بعد — أنشئ حساب سائق أولاً' : undefined}>
-          <Select name="user_id" value={f.user_id} onChange={set('user_id')} placeholder="اختر السائق…" options={optionsFromList(drivers, 'id', (d) => `${d.full_name} — ${d.phone}`)} />
+        <Field
+          label={tr('السائق المالك', 'Assigned Driver')}
+          name="user_id"
+          errors={errors}
+          hint={drivers.length === 0 ? tr('لا يوجد سائقون بعد — أنشئ حساب سائق أولاً', 'No drivers yet — create a driver account first') : undefined}
+        >
+          <Select
+            name="user_id"
+            value={f.user_id}
+            onChange={set('user_id')}
+            placeholder={tr('اختر السائق…', 'Select driver…')}
+            options={optionsFromList(drivers, 'id', (d) => `${d.full_name} — ${d.phone}`)}
+          />
         </Field>
         <div className="form-grid">
-          <Field label="نوع المركبة" name="type" errors={errors}>
+          <Field label={tr('نوع المركبة', 'Vehicle Type')} name="type" errors={errors}>
             <Select
               name="type"
               value={f.type}
               onChange={set('type')}
-              options={typeOptions.length ? typeOptions : optionsFrom(VEHICLE_TYPES)}
+              options={typeOptions.length ? typeOptions : optionsFrom(VEHICLE_TYPES, lang)}
             />
             {!addingType && (
               <button type="button" className="btn small" style={{ marginTop: 6 }} onClick={() => setAddingType(true)}>
-                + إضافة نوع مركبة آخر
+                {tr('+ إضافة نوع مركبة آخر', '+ Add another vehicle type')}
               </button>
             )}
           </Field>
-          <Field label="الحالة" name="status" errors={errors}>
-            <Select name="status" value={f.status} onChange={set('status')} options={optionsFrom(VEHICLE_STATUSES)} />
+          <Field label={tr('الحالة', 'Status')} name="status" errors={errors}>
+            <Select name="status" value={f.status} onChange={set('status')} options={optionsFrom(VEHICLE_STATUSES, lang)} />
           </Field>
-          <Field label="الموديل" name="model" errors={errors}><input name="model" value={f.model} onChange={set('model')} required /></Field>
-          <Field label="رقم اللوحة" name="plate_number" errors={errors}><input name="plate_number" value={f.plate_number} onChange={set('plate_number')} required /></Field>
-          <Field label="الحمولة القصوى (كغ)" name="max_load_kg" errors={errors}><input name="max_load_kg" type="number" min="0" step="any" value={f.max_load_kg} onChange={set('max_load_kg')} required /></Field>
+          <Field label={tr('الموديل', 'Model')} name="model" errors={errors}>
+            <input name="model" value={f.model} onChange={set('model')} required />
+          </Field>
+          <Field label={tr('رقم اللوحة', 'Plate Number')} name="plate_number" errors={errors}>
+            <input name="plate_number" value={f.plate_number} onChange={set('plate_number')} required />
+          </Field>
+          <Field label={tr('الحمولة القصوى (كغ)', 'Max Load (kg)')} name="max_load_kg" errors={errors}>
+            <input name="max_load_kg" type="number" min="0" step="any" value={f.max_load_kg} onChange={set('max_load_kg')} required />
+          </Field>
         </div>
         {addingType && (
           <div className="card" style={{ marginTop: 4 }}>
-            <div style={{ fontWeight: 700, marginBottom: 8 }}>نوع مركبة جديد</div>
+            <div style={{ fontWeight: 700, marginBottom: 8 }}>{tr('نوع مركبة جديد', 'New Vehicle Type')}</div>
             {typeError && <div className="alert error">{typeError}</div>}
             <div className="form-grid">
-              <Field label="اسم النوع بالعربية" name="new_type_ar">
-                <input value={newType.name_ar} onChange={(e) => setNewType((s) => ({ ...s, name_ar: e.target.value }))} placeholder="مثال: دباب" />
+              <Field label={tr('اسم النوع بالعربية', 'Type Name (Arabic)')} name="new_type_ar">
+                <input value={newType.name_ar} onChange={(e) => setNewType((s) => ({ ...s, name_ar: e.target.value }))} placeholder={tr('مثال: دباب', 'e.g. دباب')} />
               </Field>
-              <Field label="اسم النوع بالإنجليزية (اختياري)" name="new_type_en">
+              <Field label={tr('اسم النوع بالإنجليزية (اختياري)', 'Type Name (English, optional)')} name="new_type_en">
                 <input value={newType.name_en} onChange={(e) => setNewType((s) => ({ ...s, name_en: e.target.value }))} placeholder="Dabbab" dir="ltr" />
               </Field>
             </div>
             <div className="btn-row">
-              <button type="button" className="btn primary" disabled={!newType.name_ar.trim()} onClick={addType}>إضافة النوع</button>
-              <button type="button" className="btn" onClick={() => setAddingType(false)}>إلغاء</button>
+              <button type="button" className="btn primary" disabled={!newType.name_ar.trim()} onClick={addType}>
+                {tr('إضافة النوع', 'Add Type')}
+              </button>
+              <button type="button" className="btn" onClick={() => setAddingType(false)}>{tr('إلغاء', 'Cancel')}</button>
             </div>
           </div>
         )}
         <div className="btn-row">
-          <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>
-          <button type="button" className="btn" onClick={onClose}>إلغاء</button>
+          <button className="btn primary" disabled={busy}>
+            {busy ? tr('جارٍ الحفظ…', 'Saving…') : tr('حفظ', 'Save')}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>{tr('إلغاء', 'Cancel')}</button>
         </div>
       </form>
     </Modal>
@@ -195,27 +248,42 @@ function VehicleForm({ vehicle, drivers, onClose, onDone }) {
 }
 
 function DriversTab() {
+  const { lang, tr } = useLang();
   const drivers = useFetch(() => fleetApi.drivers());
   const items = drivers.data?.data || [];
+  const alignStart = lang === 'ar' ? 'right' : 'left';
+  const sep = lang === 'ar' ? '، ' : ', ';
+
   return (
     <div className="card">
       {drivers.loading && <Spinner />}
       <ErrorBox error={drivers.error} onRetry={drivers.reload} />
-      {!drivers.loading && items.length === 0 && <Empty text="لا يوجد سائقون بعد" />}
+      {!drivers.loading && items.length === 0 && <Empty text={tr('لا يوجد سائقون بعد', 'No drivers yet')} />}
       {items.length > 0 && (
         <div className="table-wrap">
           <table className="tbl">
-            <thead><tr><th>السائق</th><th>الهاتف</th><th>الحالة</th><th>المركبات</th></tr></thead>
+            <thead>
+              <tr>
+                <th>{tr('السائق', 'Driver')}</th>
+                <th>{tr('الهاتف', 'Phone')}</th>
+                <th>{tr('الحالة', 'Status')}</th>
+                <th>{tr('المركبات', 'Vehicles')}</th>
+              </tr>
+            </thead>
             <tbody>
               {items.map((d) => (
                 <tr key={d.id}>
                   <td>{d.full_name}</td>
-                  <td dir="ltr" style={{ textAlign: 'right' }}>{d.phone}</td>
-                  <td><span className={`badge ${d.status === 'active' ? 'green' : 'amber'}`}>{label(USER_STATUSES, d.status)}</span></td>
+                  <td dir="ltr" style={{ textAlign: alignStart }}>{d.phone}</td>
+                  <td>
+                    <span className={`badge ${d.status === 'active' ? 'green' : 'amber'}`}>
+                      {label(USER_STATUSES, d.status, lang)}
+                    </span>
+                  </td>
                   <td>
                     {(d.vehicles || []).length === 0
                       ? '—'
-                      : d.vehicles.map((v) => `${v.type_label || label(VEHICLE_TYPES, v.type)} — ${v.plate_number}`).join('، ')}
+                      : d.vehicles.map((v) => `${v.type_label || label(VEHICLE_TYPES, v.type, lang)} — ${v.plate_number}`).join(sep)}
                   </td>
                 </tr>
               ))}
