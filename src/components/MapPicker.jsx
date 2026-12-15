@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLang } from '../i18n/LanguageContext';
 import L from 'leaflet';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
@@ -22,6 +23,7 @@ const DEFAULT_CENTER = [15.3694, 44.191];
  * onChange receives the same shape; the caller stores lat/long.
  */
 export default function MapPicker({ value, onChange }) {
+  const { tr } = useLang();
   const [open, setOpen] = useState(false);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
@@ -83,7 +85,7 @@ export default function MapPicker({ value, onChange }) {
     <div>
       <div className="btn-row" style={{ margin: 0, alignItems: 'center', gap: 10 }}>
         <button type="button" className="btn" onClick={() => setOpen((v) => !v)}>
-          {open ? 'إخفاء الخريطة' : 'اختيار الموقع على الخريطة'}
+          {open ? tr('إخفاء الخريطة', 'Hide Map') : tr('اختيار الموقع على الخريطة', 'Pick Location on Map')}
         </button>
         {hasValue ? (
           <>
@@ -101,11 +103,11 @@ export default function MapPicker({ value, onChange }) {
                 onChange({ latitude: '', longitude: '' });
               }}
             >
-              مسح الموقع
+              {tr('مسح الموقع', 'Clear Location')}
             </button>
           </>
         ) : (
-          <span style={{ fontSize: 13, color: 'var(--muted)' }}>لم يُختر موقع بعد</span>
+          <span style={{ fontSize: 13, color: 'var(--muted)' }}>{tr('لم يُختر موقع بعد', 'No location picked yet')}</span>
         )}
       </div>
       {open && (
@@ -123,7 +125,7 @@ export default function MapPicker({ value, onChange }) {
       )}
       {open && (
         <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 6 }}>
-          انقر على الخريطة لتحديد موقع الفرع، ويمكنك سحب العلامة لضبطه بدقة.
+          {tr('انقر على الخريطة لتحديد موقع الفرع، ويمكنك سحب العلامة لضبطه بدقة.', 'Click the map to set the branch location; drag the pin to fine-tune it.')}
         </div>
       )}
     </div>

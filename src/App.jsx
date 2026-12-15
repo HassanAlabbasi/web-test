@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './auth/AuthContext';
+import { useLang } from './i18n/LanguageContext';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -11,7 +12,7 @@ import Fleet from './pages/Fleet';
 import { TripsList, TripDetail } from './pages/Trips';
 import Shipments from './pages/Shipments';
 import Reports from './pages/Reports';
-import ParcelTypeRequests from './pages/ParcelTypeRequests';
+import ParcelTypes from './pages/ParcelTypes';
 import Schedules from './pages/Schedules';
 import Notifications from './pages/Notifications';
 
@@ -25,9 +26,6 @@ function useHashRoute() {
   return route;
 }
 
-// Admin-only routes. Any other role is refused at login (AuthContext), so
-// reaching this shell with a non-admin user cannot happen; the guard below
-// stays as defense-in-depth.
 const ADMIN_ROUTES = [
   '/dashboard', '/users', '/employees', '/jobs', '/locations', '/fleet',
   '/shipments', '/reports', '/trips', '/parcel-types', '/schedules', '/notifications',
@@ -35,6 +33,7 @@ const ADMIN_ROUTES = [
 
 function Shell() {
   const { user, isAdmin } = useAuth();
+  const { t } = useLang(); // Re-renders active page smoothly when switching AR/EN
   const route = useHashRoute();
 
   useEffect(() => {
@@ -61,18 +60,20 @@ function Shell() {
       '/shipments': <Shipments />,
       '/reports': <Reports />,
       '/trips': <TripsList />,
-      '/parcel-types': <ParcelTypeRequests />,
+      '/parcel-types': <ParcelTypes />,
       '/schedules': <Schedules />,
       '/notifications': <Notifications />,
     }[route];
   }
 
   if (!page) {
-    // Unknown route (or a non-admin session): send the user home.
     return (
       <Layout route={route}>
         <div className="alert info">
-          هذه الصفحة غير متاحة لحسابك. <a href="#/dashboard">العودة إلى الصفحة الرئيسية</a>
+          {t('unavailableRoute')}{' '}
+          <a href="#/dashboard" className="fw-bold text-decoration-underline">
+            {t('backHome')}
+          </a>
         </div>
       </Layout>
     );

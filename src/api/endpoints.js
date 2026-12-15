@@ -86,7 +86,14 @@ export const fleetApi = {
   drivers: () => api('/drivers'),
 };
 
-// ---------- admin: parcel-type requests ----------
+// ---------- admin: parcel types catalog + requests ----------
+export const parcelTypesApi = {
+  list: () => api('/admin/parcel-types'),
+  create: (body) => api('/admin/parcel-types', { method: 'POST', body }),
+  update: (id, body) => api(`/admin/parcel-types/${id}`, { method: 'PUT', body }),
+  remove: (id) => api(`/admin/parcel-types/${id}`, { method: 'DELETE' }),
+};
+
 export const parcelTypeRequestsApi = {
   list: (params = {}) => api(`/admin/parcel-types/requests${qs({ per_page: 25, ...params })}`),
   approve: (id) => api(`/admin/parcel-types/requests/${id}/approve`, { method: 'POST' }),
@@ -107,6 +114,16 @@ export const workingDaysApi = {
   save: (body) => api('/working-days', { method: 'POST', body }),
 };
 
+// ---------- admin: shipment status actions ----------
+// cancel/hold: any non-terminal status; resume: on_hold only and
+// uncancel: cancelled only (both restore the stored previous status).
+export const adminShipmentsApi = {
+  cancel: (id) => api(`/admin/shipments/${id}/cancel`, { method: 'POST' }),
+  hold: (id) => api(`/admin/shipments/${id}/hold`, { method: 'POST' }),
+  resume: (id) => api(`/admin/shipments/${id}/resume`, { method: 'POST' }),
+  uncancel: (id) => api(`/admin/shipments/${id}/uncancel`, { method: 'POST' }),
+};
+
 // ---------- trips (admin) ----------
 export const tripsApi = {
   list: (params = {}) => api(`/trips${qs({ per_page: 25, ...params })}`),
@@ -121,17 +138,6 @@ export const tripsApi = {
   depart: (id) => api(`/trips/${id}/depart`, { method: 'POST' }),
   arrive: (id, code) => api(`/trips/${id}/arrive`, { method: 'POST', body: { code } }),
   cancel: (id) => api(`/trips/${id}/cancel`, { method: 'POST' }),
-};
-
-// ---------- admin: shipment status actions ----------
-// cancel/hold: any non-terminal status; resume: on_hold only and
-// uncancel: cancelled only (both restore the stored previous
-// status). The backend enforces the same guards.
-export const adminShipmentsApi = {
-  cancel: (id) => api(`/admin/shipments/${id}/cancel`, { method: 'POST' }),
-  hold: (id) => api(`/admin/shipments/${id}/hold`, { method: 'POST' }),
-  resume: (id) => api(`/admin/shipments/${id}/resume`, { method: 'POST' }),
-  uncancel: (id) => api(`/admin/shipments/${id}/uncancel`, { method: 'POST' }),
 };
 
 // ---------- admin: reports / dashboard ----------
