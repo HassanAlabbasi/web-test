@@ -1,101 +1,126 @@
-// Arabic labels for backend enum values (values verified against the
-// Laravel enums in ~/workspace/backend-phase1).
+// Bilingual (Arabic & English) labels for backend enum values
+// (keys verified against the Laravel enums in ~/workspace/backend-phase1).
+
+export function currentLang(lang) {
+  if (lang === 'ar' || lang === 'en') return lang;
+  if (typeof document !== 'undefined' && document.documentElement.lang === 'en') {
+    return 'en';
+  }
+  return 'ar';
+}
 
 export const ROLES = {
-  admin: 'مدير النظام',
-  employee: 'موظف فرع',
-  branch_manager: 'مدير فرع',
-  warehouse_keeper: 'أمين مخزن',
-  customer: 'عميل',
-  courier: 'موصّل',
-  driver: 'سائق',
+  admin: { ar: 'مدير النظام', en: 'System Admin' },
+  employee: { ar: 'موظف فرع', en: 'Branch Staff' },
+  branch_manager: { ar: 'مدير فرع', en: 'Branch Manager' },
+  warehouse_keeper: { ar: 'أمين مخزن', en: 'Warehouse Keeper' },
+  customer: { ar: 'عميل', en: 'Customer' },
+  courier: { ar: 'موصّل', en: 'Courier' },
+  driver: { ar: 'سائق', en: 'Driver' },
 };
 
 export const USER_STATUSES = {
-  active: 'مفعّل',
-  inactive: 'غير مفعّل',
-  suspended: 'موقوف / بانتظار التفعيل',
+  active: { ar: 'مفعّل', en: 'Active' },
+  inactive: { ar: 'غير مفعّل', en: 'Inactive' },
+  suspended: { ar: 'موقوف / بانتظار التفعيل', en: 'Suspended / Pending' },
 };
 
-export const GENDERS = { male: 'ذكر', female: 'أنثى' };
+export const GENDERS = {
+  male: { ar: 'ذكر', en: 'Male' },
+  female: { ar: 'أنثى', en: 'Female' },
+};
 
-export const IDENTITY_TYPES = { national_id: 'بطاقة وطنية', passport: 'جواز سفر' };
+export const IDENTITY_TYPES = {
+  national_id: { ar: 'بطاقة وطنية', en: 'National ID' },
+  passport: { ar: 'جواز سفر', en: 'Passport' },
+};
 
-export const BRANCH_STATUSES = { active: 'نشط', inactive: 'غير نشط', suspended: 'موقوف' };
+export const BRANCH_STATUSES = {
+  active: { ar: 'نشط', en: 'Active' },
+  inactive: { ar: 'غير نشط', en: 'Inactive' },
+  suspended: { ar: 'موقوف', en: 'Suspended' },
+};
 
+// Fallback labels only — the live catalog comes from
+// GET /admin/vehicle-types (شاحنة / هيلوكس / دراجة نارية + added).
 export const VEHICLE_TYPES = {
-  truck: 'شاحنة',
-  hilux: 'هيلوكس',
-  motorcycle: 'دراجة نارية',
-  van: 'فان',
-  pickup: 'بيك أب',
+  truck: { ar: 'شاحنة', en: 'Truck' },
+  hilux: { ar: 'هيلوكس', en: 'Hilux' },
+  motorcycle: { ar: 'دراجة نارية', en: 'Motorcycle' },
+  van: { ar: 'فان', en: 'Van' },
+  pickup: { ar: 'بيك أب', en: 'Pickup' },
 };
 
 export const VEHICLE_STATUSES = {
-  active: 'نشطة',
-  maintenance: 'في الصيانة',
-  inactive: 'غير نشطة',
+  active: { ar: 'نشطة', en: 'Active' },
+  maintenance: { ar: 'في الصيانة', en: 'Maintenance' },
+  inactive: { ar: 'غير نشطة', en: 'Inactive' },
 };
 
 export const TRIP_STATUSES = {
-  scheduled: 'مجدولة',
-  in_progress: 'جارية',
-  completed: 'مكتملة',
-  cancelled: 'ملغاة',
+  scheduled: { ar: 'مجدولة', en: 'Scheduled' },
+  in_progress: { ar: 'جارية', en: 'In Progress' },
+  completed: { ar: 'مكتملة', en: 'Completed' },
+  cancelled: { ar: 'ملغاة', en: 'Cancelled' },
 };
 
+// Ahmed's 9 shipment statuses (2026-12-13) — Arabic labels verbatim.
 export const SHIPMENT_STATUSES = {
-  awaiting_pickup: 'بانتظار مندوب استلام الشحنة',
-  to_source_branch: 'في طريقها إلى فرع الإرسال',
-  at_source_branch: 'في فرع الإرسال',
-  in_transit: 'في الطريق إلى فرع الوجهة',
-  at_destination_branch: 'في فرع الوجهة',
-  out_for_delivery: 'في طريقها إلى المستلم',
-  delivered: 'تم التسليم',
-  cancelled: 'ملغاة',
-  on_hold: 'معلقة',
+  awaiting_pickup: { ar: 'بانتظار مندوب استلام الشحنة', en: 'Awaiting Pickup Courier' },
+  to_source_branch: { ar: 'في طريقها إلى فرع الإرسال', en: 'On Its Way to Origin Branch' },
+  at_source_branch: { ar: 'في فرع الإرسال', en: 'At Origin Branch' },
+  in_transit: { ar: 'في الطريق إلى فرع الوجهة', en: 'In Transit to Destination Branch' },
+  at_destination_branch: { ar: 'في فرع الوجهة', en: 'At Destination Branch' },
+  out_for_delivery: { ar: 'في طريقها إلى المستلم', en: 'Out for Delivery' },
+  delivered: { ar: 'تم التسليم', en: 'Delivered' },
+  cancelled: { ar: 'ملغاة', en: 'Cancelled' },
+  on_hold: { ar: 'معلقة', en: 'On Hold' },
 };
 
 export const PICKUP_METHODS = {
-  current_address: 'من العنوان الحالي',
-  another_address: 'من عنوان آخر',
-  branch_dropoff: 'تسليم في الفرع',
+  current_address: { ar: 'من العنوان الحالي', en: 'Current Address' },
+  another_address: { ar: 'من عنوان آخر', en: 'Another Address' },
+  branch_dropoff: { ar: 'تسليم في الفرع', en: 'Branch Drop-off' },
 };
 
 export const PICKUP_SLOTS = {
-  morning: 'صباحاً',
-  afternoon: 'ظهراً',
-  evening: 'مساءً',
+  morning: { ar: 'صباحاً', en: 'Morning' },
+  afternoon: { ar: 'ظهراً', en: 'Afternoon' },
+  evening: { ar: 'مساءً', en: 'Evening' },
 };
 
 export const VERIFICATION_TYPES = {
-  pickup_from_customer: 'الاستلام من العميل',
-  branch_handover: 'تسليم الفرع',
-  delivery_to_recipient: 'التسليم للمستلم',
+  pickup_from_customer: { ar: 'الاستلام من العميل', en: 'Pickup from Customer' },
+  branch_handover: { ar: 'تسليم الفرع', en: 'Branch Handover' },
+  delivery_to_recipient: { ar: 'التسليم للمستلم', en: 'Delivery to Recipient' },
 };
 
 // Carbon dayOfWeek numbering: 0 = Sunday … 5 = Friday … 6 = Saturday.
-// The backend default week is Saturday–Thursday open 08:00–16:00,
-// Friday closed (WorkingDay::defaultFor).
 export const WEEKDAYS = {
-  0: 'الأحد',
-  1: 'الاثنين',
-  2: 'الثلاثاء',
-  3: 'الأربعاء',
-  4: 'الخميس',
-  5: 'الجمعة',
-  6: 'السبت',
+  0: { ar: 'الأحد', en: 'Sunday' },
+  1: { ar: 'الاثنين', en: 'Monday' },
+  2: { ar: 'الثلاثاء', en: 'Tuesday' },
+  3: { ar: 'الأربعاء', en: 'Wednesday' },
+  4: { ar: 'الخميس', en: 'Thursday' },
+  5: { ar: 'الجمعة', en: 'Friday' },
+  6: { ar: 'السبت', en: 'Saturday' },
 };
 
 export const PARCEL_TYPE_REQUEST_STATUSES = {
-  pending: 'بانتظار المراجعة',
-  approved: 'معتمدة',
-  rejected: 'مرفوضة',
+  pending: { ar: 'بانتظار المراجعة', en: 'Pending Review' },
+  approved: { ar: 'معتمدة', en: 'Approved' },
+  rejected: { ar: 'مرفوضة', en: 'Rejected' },
 };
 
-export function label(map, value) {
+export function label(map, value, lang) {
   if (value === null || value === undefined || value === '') return '—';
-  return map[value] || value;
+  const entry = map?.[value];
+  if (!entry) return String(value);
+  if (typeof entry === 'object') {
+    const active = currentLang(lang);
+    return entry[active] ?? entry.ar ?? entry.en ?? String(value);
+  }
+  return entry;
 }
 
 export function fmtNum(n) {
@@ -105,31 +130,34 @@ export function fmtNum(n) {
   return num.toLocaleString('en-US');
 }
 
-export function fmtMoney(n) {
+export function fmtMoney(n, lang) {
   if (n === null || n === undefined) return '—';
-  return `${fmtNum(n)} ر.ي`;
+  const unit = currentLang(lang) === 'en' ? 'YER' : 'ر.ي';
+  return `${fmtNum(n)} ${unit}`;
 }
 
-export function fmtDate(value) {
+export function fmtDate(value, lang) {
   if (!value) return '—';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return String(value).slice(0, 10);
-  return d.toLocaleDateString('ar-YE', { year: 'numeric', month: 'short', day: 'numeric' });
+  const locale = currentLang(lang) === 'en' ? 'en-US' : 'ar-YE';
+  return d.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
-export function fmtDateTime(value) {
+export function fmtDateTime(value, lang) {
   if (!value) return '—';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
-  return d.toLocaleString('ar-YE', { dateStyle: 'medium', timeStyle: 'short' });
+  const locale = currentLang(lang) === 'en' ? 'en-US' : 'ar-YE';
+  return d.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 export function statusBadgeClass(status) {
   switch (status) {
-    case 'active': case 'delivered': case 'completed': return 'green';
+    case 'active': case 'delivered': case 'completed': case 'approved': return 'green';
     case 'suspended': case 'pending': case 'scheduled': case 'awaiting_pickup': case 'on_hold': return 'amber';
     case 'cancelled': case 'rejected': case 'inactive': return 'red';
-    case 'to_source_branch': case 'in_transit': case 'in_progress': case 'out_for_delivery': return 'teal';
+    case 'in_transit': case 'in_progress': case 'out_for_delivery': case 'to_source_branch': return 'teal';
     case 'at_source_branch': case 'at_destination_branch': return 'orange';
     default: return 'gray';
   }

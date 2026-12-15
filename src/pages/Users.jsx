@@ -3,13 +3,9 @@ import { useFetch, pageOf } from '../hooks/useFetch';
 import { customersApi, fetchAllDistricts, locationsApi, usersApi } from '../api/endpoints';
 import { imageUrl } from '../api/client';
 import { Empty, ErrorBox, Field, Modal, Pagination, Select, Spinner, optionsFrom, optionsFromList } from '../components/ui';
+import { useLang } from '../i18n/LanguageContext';
 import { GENDERS, IDENTITY_TYPES, ROLES, USER_STATUSES, fmtDate, fmtDateTime, label, statusBadgeClass } from '../utils/labels';
 
-// The /users endpoints carry identity + role, but a customer's address
-// (city_id / district_id / residence_address) lives on the customer
-// record — created/updated via /customers (admin-allowed) after the user
-// is saved. The form field is `residence_address`; the stored column is
-// `current_address` (per the backend RegisterUserDTO mapping).
 function addressBody(a) {
   return {
     city_id: a.city_id === '' || a.city_id == null ? null : Number(a.city_id),
@@ -34,6 +30,7 @@ async function saveCustomerAddress(user, a) {
 }
 
 export default function Users() {
+  const { lang, tr } = useLang();
   const [page, setPage] = useState(1);
   const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -50,13 +47,12 @@ export default function Users() {
   const { items, meta } = pageOf(list.data);
   const cityItems = pageOf(cities.data).items;
   const districtItems = pageOf(districts.data).items;
+  const alignStart = lang === 'ar' ? 'right' : 'left';
 
-  // The backend users index has no server-side filters, so role/status/text
-  // filters are applied to the loaded page client-side.
   const visible = useMemo(() => items.filter((u) => {
     if (roleFilter && u.role !== roleFilter) return false;
     if (statusFilter && u.status !== statusFilter) return false;
-    if (search && !`${u.full_name} ${u.phone}`.includes(search)) return false;
+    if (search && !`${u.full_name} ${u.phone}`.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   }), [items, roleFilter, statusFilter, search]);
 
@@ -74,51 +70,79 @@ export default function Users() {
 
   return (
     <div>
-      <h1 className="page-title">المستخدمون</h1>
-      <div className="page-sub">إدارة حسابات كل الأدوار: عملاء، موظفون، مدراء فروع، أمناء مخازن، موصّلون، سائقون، ومدراء نظام</div>
+      <h1 className="page-title">{tr('المستخدمون', 'Users')}</h1>
+      <div className="page-sub">
+        {tr(
+          'إدارة حسابات كل الأدوار: عملاء، موظفون، مدراء فروع، أمناء مخازن، موصّلون، سائقون، ومدراء نظام',
+          'Manage all user accounts across roles: customers, staff, branch managers, warehouse keepers, couriers, drivers, and admins',
+        )}
+      </div>
 
       {notice && <div className="alert ok">{notice}</div>}
       <ErrorBox error={actionError} />
 
       <div className="toolbar">
-        <Field label="بحث بالاسم أو الهاتف">
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث…" />
+        <Field label={tr('بحث بالاسم أو الهاتف', 'Search by Name or Phone')}>
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr('ابحث…', 'Search…')} />
         </Field>
-        <Field label="الدور">
-          <Select name="role" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} placeholder="كل الأدوار" options={optionsFrom(ROLES)} />
+        <Field label={tr('الدور', 'Role')}>
+          <Select name="role" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} placeholder={tr('كل الأدوار', 'All Roles')} options={optionsFrom(ROLES, lang)} />
         </Field>
-        <Field label="الحالة">
-          <Select name="status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} placeholder="كل الحالات" options={optionsFrom(USER_STATUSES)} />
+        <Field label={tr('الحالة', 'Status')}>
+          <Select name="status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} placeholder={tr('كل الحالات', 'All Statuses')} options={optionsFrom(USER_STATUSES, lang)} />
         </Field>
-        <button className="btn primary" onClick={() => setShowCreate(true)}>+ مستخدم جديد</button>
+        <button className="btn primary" onClick={() => setShowCreate(true)}>
+          {tr('+ مستخدم جديد', '+ New User')}
+        </button>
       </div>
 
       <div className="card">
         {list.loading && <Spinner />}
         <ErrorBox error={list.error} onRetry={list.reload} />
-        {!list.loading && visible.length === 0 && <Empty text="لا يوجد مستخدمون مطابقون" />}
+        {!list.loading && visible.length === 0 && <Empty text={tr('لا يوجد مستخدمون مطابقون', 'No matching users')} />}
         {visible.length > 0 && (
           <div className="table-wrap">
             <table className="tbl">
               <thead>
-                <tr><th>الاسم</th><th>الهاتف</th><th>الدور</th><th>الحالة</th><th>الهوية</th><th>أُنشئ</th><th>إجراءات</th></tr>
+                <tr>
+                  <th>{tr('الاسم', 'Name')}</th>
+                  <th>{tr('الهاتف', 'Phone')}</th>
+                  <th>{tr('الدور', 'Role')}</th>
+                  <th>{tr('الحالة', 'Status')}</th>
+                  <th>{tr('الهوية', 'ID')}</th>
+                  <th>{tr('أُنشئ', 'Created')}</th>
+                  <th>{tr('إجراءات', 'Actions')}</th>
+                </tr>
               </thead>
               <tbody>
                 {visible.map((u) => (
                   <tr key={u.id}>
                     <td>{u.full_name}</td>
-                    <td dir="ltr" style={{ textAlign: 'right' }}>{u.phone}</td>
-                    <td>{label(ROLES, u.role)}</td>
-                    <td><span className={`badge ${statusBadgeClass(u.status)}`}>{label(USER_STATUSES, u.status)}</span></td>
-                    <td>{label(IDENTITY_TYPES, u.identity_type)} — {u.identity_number}</td>
-                    <td>{fmtDate(u.created_at)}</td>
+                    <td dir="ltr" style={{ textAlign: alignStart }}>{u.phone}</td>
+                    <td>{label(ROLES, u.role, lang)}</td>
+                    <td><span className={`badge ${statusBadgeClass(u.status)}`}>{label(USER_STATUSES, u.status, lang)}</span></td>
+                    <td>{label(IDENTITY_TYPES, u.identity_type, lang)} — {u.identity_number}</td>
+                    <td>{fmtDate(u.created_at, lang)}</td>
                     <td>
                       <div className="btn-row">
-                        <button className="btn small" onClick={() => setDetailUser(u)}>تفاصيل</button>
-                        <button className="btn small" onClick={() => setEditUser(u)}>تعديل</button>
+                        <button className="btn small" onClick={() => setDetailUser(u)}>{tr('تفاصيل', 'Details')}</button>
+                        <button className="btn small" onClick={() => setEditUser(u)}>{tr('تعديل', 'Edit')}</button>
                         {u.status !== 'active'
-                          ? <button className="btn small teal" onClick={() => act(() => usersApi.activate(u.id), `تم تفعيل حساب ${u.full_name}`)}>تفعيل</button>
-                          : <button className="btn small danger" onClick={() => act(() => usersApi.suspend(u.id), `تم إيقاف حساب ${u.full_name}`)}>إيقاف</button>}
+                          ? (
+                            <button
+                              className="btn small teal"
+                              onClick={() => act(() => usersApi.activate(u.id), tr(`تم تفعيل حساب ${u.full_name}`, `Activated account for ${u.full_name}`))}
+                            >
+                              {tr('تفعيل', 'Activate')}
+                            </button>
+                          ) : (
+                            <button
+                              className="btn small danger"
+                              onClick={() => act(() => usersApi.suspend(u.id), tr(`تم إيقاف حساب ${u.full_name}`, `Suspended account for ${u.full_name}`))}
+                            >
+                              {tr('إيقاف', 'Suspend')}
+                            </button>
+                          )}
                       </div>
                     </td>
                   </tr>
@@ -134,7 +158,7 @@ export default function Users() {
         <CreateUserModal
           cities={cityItems}
           onClose={() => setShowCreate(false)}
-          onDone={(msg) => { setShowCreate(false); setNotice(msg || 'تم إنشاء المستخدم بنجاح'); list.reload(); }}
+          onDone={(msg) => { setShowCreate(false); setNotice(msg || tr('تم إنشاء المستخدم بنجاح', 'User created successfully')); list.reload(); }}
         />
       )}
       {editUser && (
@@ -142,7 +166,7 @@ export default function Users() {
           user={editUser}
           cities={cityItems}
           onClose={() => setEditUser(null)}
-          onDone={(msg) => { setEditUser(null); setNotice(msg || 'تم تحديث المستخدم بنجاح'); list.reload(); }}
+          onDone={(msg) => { setEditUser(null); setNotice(msg || tr('تم تحديث المستخدم بنجاح', 'User updated successfully')); list.reload(); }}
         />
       )}
       {detailUser && (
@@ -161,6 +185,7 @@ export default function Users() {
 
 /* ------------------------------ Detail ------------------------------ */
 function UserDetailModal({ userId, cities, districts, onClose, onChanged, onEdit }) {
+  const { lang, tr, locName } = useLang();
   const detail = useFetch(() => usersApi.get(userId), [userId]);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
@@ -168,6 +193,7 @@ function UserDetailModal({ userId, cities, districts, onClose, onChanged, onEdit
   const user = detail.data?.user || detail.data?.data;
   const cityById = useMemo(() => new Map(cities.map((c) => [c.id, c])), [cities]);
   const districtById = useMemo(() => new Map(districts.map((d) => [d.id, d])), [districts]);
+  const alignStart = lang === 'ar' ? 'right' : 'left';
 
   const act = async (fn, okMsg) => {
     setBusy(true); setActionError(null); setNotice(null);
@@ -177,7 +203,10 @@ function UserDetailModal({ userId, cities, districts, onClose, onChanged, onEdit
   };
 
   const remove = async () => {
-    if (!window.confirm(`حذف المستخدم ${user.full_name} نهائياً؟ لا يمكن التراجع عن هذا الإجراء.`)) return;
+    if (!window.confirm(tr(
+      `حذف المستخدم ${user.full_name} نهائياً؟ لا يمكن التراجع عن هذا الإجراء.`,
+      `Permanently delete user "${user.full_name}"? This action cannot be undone.`,
+    ))) return;
     setBusy(true); setActionError(null);
     try { await usersApi.remove(user.id); onChanged(); onClose(); }
     catch (err) { setActionError(err); }
@@ -186,21 +215,21 @@ function UserDetailModal({ userId, cities, districts, onClose, onChanged, onEdit
 
   const img = (path, alt) => {
     const url = imageUrl(path);
-    if (!url) return <div className="empty">لا توجد صورة</div>;
+    if (!url) return <div className="empty">{tr('لا توجد صورة', 'No image')}</div>;
     return (
       <a href={url} target="_blank" rel="noreferrer">
         <img
           src={url}
           alt={alt}
           style={{ maxWidth: '100%', maxHeight: 220, borderRadius: 8, border: '1px solid var(--border)' }}
-          onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement.insertAdjacentHTML('beforeend', '<div class="empty">تعذر تحميل الصورة</div>'); }}
+          onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement.insertAdjacentHTML('beforeend', `<div class="empty">${tr('تعذر تحميل الصورة', 'Image failed to load')}</div>`); }}
         />
       </a>
     );
   };
 
   return (
-    <Modal title={user ? `تفاصيل: ${user.full_name}` : 'تفاصيل المستخدم'} onClose={onClose} wide>
+    <Modal title={user ? `${tr('تفاصيل:', 'Details:')} ${user.full_name}` : tr('تفاصيل المستخدم', 'User Details')} onClose={onClose} wide>
       {detail.loading && <Spinner />}
       <ErrorBox error={detail.error} onRetry={detail.reload} />
       {user && (
@@ -208,44 +237,55 @@ function UserDetailModal({ userId, cities, districts, onClose, onChanged, onEdit
           {notice && <div className="alert ok">{notice}</div>}
           <ErrorBox error={actionError} />
           <dl className="kv">
-            <dt>الاسم الكامل</dt><dd>{user.full_name}</dd>
-            <dt>الهاتف</dt><dd dir="ltr" style={{ textAlign: 'right' }}>{user.phone}</dd>
-            <dt>الدور</dt><dd>{label(ROLES, user.role)}</dd>
-            <dt>الحالة</dt><dd><span className={`badge ${statusBadgeClass(user.status)}`}>{label(USER_STATUSES, user.status)}</span></dd>
-            <dt>الجنس</dt><dd>{label(GENDERS, user.gender)}</dd>
-            <dt>نوع الهوية</dt><dd>{label(IDENTITY_TYPES, user.identity_type)}</dd>
-            <dt>رقم الهوية</dt><dd>{user.identity_number}</dd>
-            <dt>انتهاء الهوية</dt><dd>{fmtDate(user.identity_expiry_date)}</dd>
-            <dt>أُنشئ</dt><dd>{fmtDateTime(user.created_at)}</dd>
+            <dt>{tr('الاسم الكامل', 'Full Name')}</dt><dd>{user.full_name}</dd>
+            <dt>{tr('الهاتف', 'Phone')}</dt><dd dir="ltr" style={{ textAlign: alignStart }}>{user.phone}</dd>
+            <dt>{tr('الدور', 'Role')}</dt><dd>{label(ROLES, user.role, lang)}</dd>
+            <dt>{tr('الحالة', 'Status')}</dt><dd><span className={`badge ${statusBadgeClass(user.status)}`}>{label(USER_STATUSES, user.status, lang)}</span></dd>
+            <dt>{tr('الجنس', 'Gender')}</dt><dd>{label(GENDERS, user.gender, lang)}</dd>
+            <dt>{tr('نوع الهوية', 'ID Type')}</dt><dd>{label(IDENTITY_TYPES, user.identity_type, lang)}</dd>
+            <dt>{tr('رقم الهوية', 'ID Number')}</dt><dd>{user.identity_number}</dd>
+            <dt>{tr('انتهاء الهوية', 'ID Expiry')}</dt><dd>{fmtDate(user.identity_expiry_date, lang)}</dd>
+            <dt>{tr('أُنشئ', 'Created At')}</dt><dd>{fmtDateTime(user.created_at, lang)}</dd>
             {user.customer && (
               <>
-                <dt>مدينة العميل</dt><dd>{user.customer.city_id ? (cityById.get(user.customer.city_id)?.name_ar || `#${user.customer.city_id}`) : (user.customer.city || '—')}</dd>
-                <dt>مديرية العميل</dt><dd>{user.customer.district_id ? (districtById.get(user.customer.district_id)?.name_ar || `#${user.customer.district_id}`) : (user.customer.district || '—')}</dd>
-                <dt>عنوان الإقامة</dt><dd>{user.customer.current_address || '—'}</dd>
-                <dt>تم التحقق من الهاتف</dt><dd>{user.customer.phone_verified_at ? fmtDateTime(user.customer.phone_verified_at) : '—'}</dd>
+                <dt>{tr('مدينة العميل', 'Customer City')}</dt>
+                <dd>{user.customer.city_id ? locName(cityById.get(user.customer.city_id), `#${user.customer.city_id}`) : (user.customer.city || '—')}</dd>
+                <dt>{tr('مديرية العميل', 'Customer District')}</dt>
+                <dd>{user.customer.district_id ? locName(districtById.get(user.customer.district_id), `#${user.customer.district_id}`) : (user.customer.district || '—')}</dd>
+                <dt>{tr('عنوان الإقامة', 'Residence Address')}</dt>
+                <dd>{user.customer.current_address || '—'}</dd>
+                <dt>{tr('تم التحقق من الهاتف', 'Phone Verified At')}</dt>
+                <dd>{user.customer.phone_verified_at ? fmtDateTime(user.customer.phone_verified_at, lang) : '—'}</dd>
               </>
             )}
           </dl>
 
-          <h4>صور الهوية</h4>
+          <h4 className="mt-3 mb-2 fs-6 fw-bold">{tr('صور الهوية', 'Identity Documents')}</h4>
           <div className="grid two">
             <div>
-              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>الوجه الأمامي</div>
-              {img(user.identity_front_image, 'صورة الهوية الأمامية')}
+              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>{tr('الوجه الأمامي', 'Front Side')}</div>
+              {img(user.identity_front_image, tr('صورة الهوية الأمامية', 'Identity Front'))}
             </div>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>الوجه الخلفي</div>
-              {img(user.identity_back_image, 'صورة الهوية الخلفية')}
+              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>{tr('الوجه الخلفي', 'Back Side')}</div>
+              {img(user.identity_back_image, tr('صورة الهوية الخلفية', 'Identity Back'))}
             </div>
           </div>
 
           <div className="btn-row" style={{ marginTop: 16 }}>
             {user.status !== 'active'
-              ? <button className="btn teal" disabled={busy} onClick={() => act(() => usersApi.activate(user.id), `تم تفعيل حساب ${user.full_name}`)}>تفعيل الحساب</button>
-              : <button className="btn danger" disabled={busy} onClick={() => act(() => usersApi.suspend(user.id), `تم إيقاف حساب ${user.full_name}`)}>إيقاف الحساب</button>}
-            <button className="btn" disabled={busy} onClick={() => onEdit(user)}>تعديل</button>
-            <button className="btn danger" disabled={busy} onClick={remove}>حذف المستخدم</button>
-            <button className="btn" onClick={onClose}>إغلاق</button>
+              ? (
+                <button className="btn teal" disabled={busy} onClick={() => act(() => usersApi.activate(user.id), tr(`تم تفعيل حساب ${user.full_name}`, `Activated account for ${user.full_name}`))}>
+                  {tr('تفعيل الحساب', 'Activate Account')}
+                </button>
+              ) : (
+                <button className="btn danger" disabled={busy} onClick={() => act(() => usersApi.suspend(user.id), tr(`تم إيقاف حساب ${user.full_name}`, `Suspended account for ${user.full_name}`))}>
+                  {tr('إيقاف الحساب', 'Suspend Account')}
+                </button>
+              )}
+            <button className="btn" disabled={busy} onClick={() => onEdit(user)}>{tr('تعديل', 'Edit')}</button>
+            <button className="btn danger" disabled={busy} onClick={remove}>{tr('حذف المستخدم', 'Delete User')}</button>
+            <button className="btn" onClick={onClose}>{tr('إغلاق', 'Close')}</button>
           </div>
         </>
       )}
@@ -255,27 +295,32 @@ function UserDetailModal({ userId, cities, districts, onClose, onChanged, onEdit
 
 /* ------------------------------ Address fields (customer role) ------------------------------ */
 function AddressFields({ address, setAddress, cities, errors }) {
+  const { tr, locName } = useLang();
   const set = (k) => (e) => setAddress((a) => ({ ...a, [k]: e.target.value, ...(k === 'city_id' ? { district_id: '' } : {}) }));
-  // Districts come from the server filtered by the chosen city — never
-  // from a client-side filter over the first page (333 rows, cap 100).
   const cityDistrictsFetch = useFetch(
     () => (address.city_id ? locationsApi.districts(1, 100, Number(address.city_id)) : Promise.resolve({ data: [] })),
     [address.city_id],
   );
   const cityDistricts = pageOf(cityDistrictsFetch.data).items;
+
   return (
     <>
-      <h3 style={{ gridColumn: '1 / -1', marginBottom: 0 }}>عنوان العميل</h3>
+      <h3 style={{ gridColumn: '1 / -1', marginBottom: 0, fontSize: '0.96rem', fontWeight: 800 }}>
+        {tr('عنوان العميل', 'Customer Address')}
+      </h3>
       <div className="page-sub" style={{ gridColumn: '1 / -1' }}>
-        تُحفظ هذه الحقول في ملف العميل (وليس في حساب المستخدم) — وتظهر في تفاصيل المستخدم بعد الحفظ.
+        {tr(
+          'تُحفظ هذه الحقول في ملف العميل (وليس في حساب المستخدم) — وتظهر في تفاصيل المستخدم بعد الحفظ.',
+          'Saved to the customer profile record (separate from user identity) and displayed in user details.',
+        )}
       </div>
-      <Field label="المدينة" name="city_id" errors={errors}>
-        <Select name="city_id" value={address.city_id} onChange={set('city_id')} placeholder="اختر المدينة…" options={optionsFromList(cities, 'id', (c) => c.name_ar)} />
+      <Field label={tr('المدينة', 'City')} name="city_id" errors={errors}>
+        <Select name="city_id" value={address.city_id} onChange={set('city_id')} placeholder={tr('اختر المدينة…', 'Select city…')} options={optionsFromList(cities, 'id', (c) => locName(c))} />
       </Field>
-      <Field label="المديرية" name="district_id" errors={errors}>
-        <Select name="district_id" value={address.district_id} onChange={set('district_id')} placeholder="اختر المديرية…" options={optionsFromList(cityDistricts, 'id', (d) => d.name_ar)} />
+      <Field label={tr('المديرية', 'District')} name="district_id" errors={errors}>
+        <Select name="district_id" value={address.district_id} onChange={set('district_id')} placeholder={tr('اختر المديرية…', 'Select district…')} options={optionsFromList(cityDistricts, 'id', (d) => locName(d))} />
       </Field>
-      <Field label="عنوان الإقامة" name="residence_address" errors={errors}>
+      <Field label={tr('عنوان الإقامة', 'Residence Address')} name="residence_address" errors={errors}>
         <input name="residence_address" value={address.residence_address} onChange={set('residence_address')} />
       </Field>
     </>
@@ -284,6 +329,7 @@ function AddressFields({ address, setAddress, cities, errors }) {
 
 /* ------------------------------ Create ------------------------------ */
 function CreateUserModal({ cities, onClose, onDone }) {
+  const { lang, tr } = useLang();
   const [form, setForm] = useState({
     full_name: '', phone: '', password: '', password_confirmation: '',
     gender: 'male', status: 'active', role: 'customer',
@@ -300,7 +346,7 @@ function CreateUserModal({ cities, onClose, onDone }) {
   const submit = async (e) => {
     e.preventDefault();
     if (form.password !== form.password_confirmation) {
-      setErrors({ password_confirmation: ['تأكيد كلمة المرور غير متطابق'] });
+      setErrors({ password_confirmation: [tr('تأكيد كلمة المرور غير متطابق', 'Password confirmation does not match')] });
       return;
     }
     setBusy(true);
@@ -318,9 +364,7 @@ function CreateUserModal({ cities, onClose, onDone }) {
           await saveCustomerAddress(created, address);
           onDone();
         } catch (addrErr) {
-          // The user exists; only the address failed — report honestly
-          // and let the admin fix the address from the detail view.
-          onDone(`تم إنشاء المستخدم، لكن تعذّر حفظ عنوانه: ${addrErr.message}`);
+          onDone(tr(`تم إنشاء المستخدم، لكن تعذّر حفظ عنوانه: ${addrErr.message}`, `User created, but saving address failed: ${addrErr.message}`));
         }
       } else {
         onDone();
@@ -334,32 +378,32 @@ function CreateUserModal({ cities, onClose, onDone }) {
   };
 
   return (
-    <Modal title="مستخدم جديد" onClose={onClose} wide>
+    <Modal title={tr('مستخدم جديد', 'New User')} onClose={onClose} wide>
       <form onSubmit={submit}>
         <ErrorBox error={error} />
         <div className="form-grid">
-          <Field label="الدور" name="role" errors={errors} hint="اختر الدور أولاً — الحقول أسفله تختلف حسب الدور">
-            <Select name="role" value={form.role} onChange={set('role')} options={optionsFrom(ROLES)} />
+          <Field label={tr('الدور', 'Role')} name="role" errors={errors} hint={tr('اختر الدور أولاً — الحقول أسفله تختلف حسب الدور', 'Choose the role first — the fields below differ by role')}>
+            <Select name="role" value={form.role} onChange={set('role')} options={optionsFrom(ROLES, lang)} />
           </Field>
-          <Field label="الاسم الكامل" name="full_name" errors={errors}><input name="full_name" value={form.full_name} onChange={set('full_name')} required /></Field>
-          <Field label="رقم الهاتف" name="phone" errors={errors}><input name="phone" value={form.phone} onChange={set('phone')} required /></Field>
-          <Field label="كلمة المرور" name="password" errors={errors}><input name="password" type="password" value={form.password} onChange={set('password')} required /></Field>
-          <Field label="تأكيد كلمة المرور" name="password_confirmation" errors={errors}><input name="password_confirmation" type="password" value={form.password_confirmation} onChange={set('password_confirmation')} required /></Field>
-          <Field label="الحالة" name="status" errors={errors}>
-            <Select name="status" value={form.status} onChange={set('status')} options={optionsFrom(USER_STATUSES)} />
+          <Field label={tr('الاسم الكامل', 'Full Name')} name="full_name" errors={errors}><input name="full_name" value={form.full_name} onChange={set('full_name')} required /></Field>
+          <Field label={tr('رقم الهاتف', 'Phone Number')} name="phone" errors={errors}><input name="phone" value={form.phone} onChange={set('phone')} required /></Field>
+          <Field label={tr('كلمة المرور', 'Password')} name="password" errors={errors}><input name="password" type="password" value={form.password} onChange={set('password')} required /></Field>
+          <Field label={tr('تأكيد كلمة المرور', 'Confirm Password')} name="password_confirmation" errors={errors}><input name="password_confirmation" type="password" value={form.password_confirmation} onChange={set('password_confirmation')} required /></Field>
+          <Field label={tr('الحالة', 'Status')} name="status" errors={errors}>
+            <Select name="status" value={form.status} onChange={set('status')} options={optionsFrom(USER_STATUSES, lang)} />
           </Field>
-          <Field label="الجنس" name="gender" errors={errors}>
-            <Select name="gender" value={form.gender} onChange={set('gender')} options={optionsFrom(GENDERS)} />
+          <Field label={tr('الجنس', 'Gender')} name="gender" errors={errors}>
+            <Select name="gender" value={form.gender} onChange={set('gender')} options={optionsFrom(GENDERS, lang)} />
           </Field>
-          <Field label="نوع الهوية" name="identity_type" errors={errors}>
-            <Select name="identity_type" value={form.identity_type} onChange={set('identity_type')} options={optionsFrom(IDENTITY_TYPES)} />
+          <Field label={tr('نوع الهوية', 'ID Type')} name="identity_type" errors={errors}>
+            <Select name="identity_type" value={form.identity_type} onChange={set('identity_type')} options={optionsFrom(IDENTITY_TYPES, lang)} />
           </Field>
-          <Field label="رقم الهوية" name="identity_number" errors={errors}><input name="identity_number" value={form.identity_number} onChange={set('identity_number')} required /></Field>
-          <Field label="تاريخ انتهاء الهوية" name="identity_expiry_date" errors={errors}><input name="identity_expiry_date" type="date" value={form.identity_expiry_date} onChange={set('identity_expiry_date')} required /></Field>
-          <Field label="صورة الهوية (الوجه الأمامي)" name="identity_front_image" errors={errors}>
+          <Field label={tr('رقم الهوية', 'ID Number')} name="identity_number" errors={errors}><input name="identity_number" value={form.identity_number} onChange={set('identity_number')} required /></Field>
+          <Field label={tr('تاريخ انتهاء الهوية', 'ID Expiry Date')} name="identity_expiry_date" errors={errors}><input name="identity_expiry_date" type="date" value={form.identity_expiry_date} onChange={set('identity_expiry_date')} required /></Field>
+          <Field label={tr('صورة الهوية (الوجه الأمامي)', 'ID Image (Front)')} name="identity_front_image" errors={errors}>
             <input name="identity_front_image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setFront(e.target.files[0] || null)} required />
           </Field>
-          <Field label="صورة الهوية (الوجه الخلفي)" name="identity_back_image" errors={errors}>
+          <Field label={tr('صورة الهوية (الوجه الخلفي)', 'ID Image (Back)')} name="identity_back_image" errors={errors}>
             <input name="identity_back_image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setBack(e.target.files[0] || null)} required />
           </Field>
           {form.role === 'customer' && (
@@ -367,8 +411,10 @@ function CreateUserModal({ cities, onClose, onDone }) {
           )}
         </div>
         <div className="btn-row" style={{ marginTop: 8 }}>
-          <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الإنشاء…' : 'إنشاء المستخدم'}</button>
-          <button type="button" className="btn" onClick={onClose}>إلغاء</button>
+          <button className="btn primary" disabled={busy}>
+            {busy ? tr('جارٍ الإنشاء…', 'Creating…') : tr('إنشاء المستخدم', 'Create User')}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>{tr('إلغاء', 'Cancel')}</button>
         </div>
       </form>
     </Modal>
@@ -377,6 +423,7 @@ function CreateUserModal({ cities, onClose, onDone }) {
 
 /* ------------------------------ Edit ------------------------------ */
 function EditUserModal({ user, cities, onClose, onDone }) {
+  const { lang, tr } = useLang();
   const [form, setForm] = useState({
     full_name: user.full_name || '', phone: user.phone || '', password: '',
     gender: user.gender || 'male', status: user.status || 'active', role: user.role || 'customer',
@@ -403,7 +450,6 @@ function EditUserModal({ user, cities, onClose, onDone }) {
     try {
       let saved;
       if (front || back) {
-        // Multipart update (image replacement).
         const fd = new FormData();
         Object.entries(form).forEach(([k, v]) => { if (k !== 'password' && v !== '') fd.append(k, v); });
         if (form.password) fd.append('password', form.password);
@@ -417,14 +463,10 @@ function EditUserModal({ user, cities, onClose, onDone }) {
       }
       const updated = saved.user || saved.data?.user || { ...user, customer: user.customer };
       if (form.role === 'customer') {
-        // Address save is a separate call; a failure here keeps the modal
-        // open so the admin can retry (the user update is idempotent).
         await saveCustomerAddress(updated, address);
       }
       onDone();
     } catch (err) {
-      // The customer-profile endpoint names the address field
-      // `current_address`; the form shows it as `residence_address`.
       const errs = err.errors ? { ...err.errors } : null;
       if (errs?.current_address) {
         errs.residence_address = errs.current_address;
@@ -438,23 +480,25 @@ function EditUserModal({ user, cities, onClose, onDone }) {
   };
 
   return (
-    <Modal title={`تعديل: ${user.full_name}`} onClose={onClose} wide>
+    <Modal title={`${tr('تعديل:', 'Edit:')} ${user.full_name}`} onClose={onClose} wide>
       <form onSubmit={submit}>
         <ErrorBox error={error} />
         <div className="form-grid">
-          <Field label="الدور" name="role" errors={errors} hint="الحقول أسفله تختلف حسب الدور"><Select name="role" value={form.role} onChange={set('role')} options={optionsFrom(ROLES)} /></Field>
-          <Field label="الاسم الكامل" name="full_name" errors={errors}><input name="full_name" value={form.full_name} onChange={set('full_name')} /></Field>
-          <Field label="رقم الهاتف" name="phone" errors={errors}><input name="phone" value={form.phone} onChange={set('phone')} /></Field>
-          <Field label="كلمة مرور جديدة (اختياري)" name="password" errors={errors}><input name="password" type="password" value={form.password} onChange={set('password')} placeholder="اتركها فارغة للإبقاء على الحالية" /></Field>
-          <Field label="الحالة" name="status" errors={errors}><Select name="status" value={form.status} onChange={set('status')} options={optionsFrom(USER_STATUSES)} /></Field>
-          <Field label="الجنس" name="gender" errors={errors}><Select name="gender" value={form.gender} onChange={set('gender')} options={optionsFrom(GENDERS)} /></Field>
-          <Field label="نوع الهوية" name="identity_type" errors={errors}><Select name="identity_type" value={form.identity_type} onChange={set('identity_type')} options={optionsFrom(IDENTITY_TYPES)} /></Field>
-          <Field label="رقم الهوية" name="identity_number" errors={errors}><input name="identity_number" value={form.identity_number} onChange={set('identity_number')} /></Field>
-          <Field label="تاريخ انتهاء الهوية" name="identity_expiry_date" errors={errors}><input name="identity_expiry_date" type="date" value={form.identity_expiry_date} onChange={set('identity_expiry_date')} /></Field>
-          <Field label="صورة الهوية الأمامية (اختياري — لاستبدال الحالية)" name="identity_front_image" errors={errors}>
+          <Field label={tr('الدور', 'Role')} name="role" errors={errors} hint={tr('اختر الدور أولاً — الحقول أسفله تختلف حسب الدور', 'Choose the role first — the fields below differ by role')}><Select name="role" value={form.role} onChange={set('role')} options={optionsFrom(ROLES, lang)} /></Field>
+          <Field label={tr('الاسم الكامل', 'Full Name')} name="full_name" errors={errors}><input name="full_name" value={form.full_name} onChange={set('full_name')} /></Field>
+          <Field label={tr('رقم الهاتف', 'Phone Number')} name="phone" errors={errors}><input name="phone" value={form.phone} onChange={set('phone')} /></Field>
+          <Field label={tr('كلمة مرور جديدة (اختياري)', 'New Password (Optional)')} name="password" errors={errors}>
+            <input name="password" type="password" value={form.password} onChange={set('password')} placeholder={tr('اتركها فارغة للإبقاء على الحالية', 'Leave blank to keep current password')} />
+          </Field>
+          <Field label={tr('الحالة', 'Status')} name="status" errors={errors}><Select name="status" value={form.status} onChange={set('status')} options={optionsFrom(USER_STATUSES, lang)} /></Field>
+          <Field label={tr('الجنس', 'Gender')} name="gender" errors={errors}><Select name="gender" value={form.gender} onChange={set('gender')} options={optionsFrom(GENDERS, lang)} /></Field>
+          <Field label={tr('نوع الهوية', 'ID Type')} name="identity_type" errors={errors}><Select name="identity_type" value={form.identity_type} onChange={set('identity_type')} options={optionsFrom(IDENTITY_TYPES, lang)} /></Field>
+          <Field label={tr('رقم الهوية', 'ID Number')} name="identity_number" errors={errors}><input name="identity_number" value={form.identity_number} onChange={set('identity_number')} /></Field>
+          <Field label={tr('تاريخ انتهاء الهوية', 'ID Expiry Date')} name="identity_expiry_date" errors={errors}><input name="identity_expiry_date" type="date" value={form.identity_expiry_date} onChange={set('identity_expiry_date')} /></Field>
+          <Field label={tr('صورة الهوية الأمامية (اختياري — لاستبدال الحالية)', 'ID Front Image (Optional — replaces current)')} name="identity_front_image" errors={errors}>
             <input name="identity_front_image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setFront(e.target.files[0] || null)} />
           </Field>
-          <Field label="صورة الهوية الخلفية (اختياري — لاستبدال الحالية)" name="identity_back_image" errors={errors}>
+          <Field label={tr('صورة الهوية الخلفية (اختياري — لاستبدال الحالية)', 'ID Back Image (Optional — replaces current)')} name="identity_back_image" errors={errors}>
             <input name="identity_back_image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setBack(e.target.files[0] || null)} />
           </Field>
           {form.role === 'customer' && (
@@ -462,8 +506,10 @@ function EditUserModal({ user, cities, onClose, onDone }) {
           )}
         </div>
         <div className="btn-row" style={{ marginTop: 8 }}>
-          <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ التعديلات'}</button>
-          <button type="button" className="btn" onClick={onClose}>إلغاء</button>
+          <button className="btn primary" disabled={busy}>
+            {busy ? tr('جارٍ الحفظ…', 'Saving…') : tr('حفظ التعديلات', 'Save Changes')}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>{tr('إلغاء', 'Cancel')}</button>
         </div>
       </form>
     </Modal>
