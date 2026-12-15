@@ -2,25 +2,31 @@ import { useMemo, useState } from 'react';
 import { useFetch, pageOf } from '../hooks/useFetch';
 import { employeesApi, fetchAllDistricts, locationsApi, usersApi } from '../api/endpoints';
 import { Empty, ErrorBox, Field, Modal, Select, Spinner, optionsFrom, optionsFromList } from '../components/ui';
+import { useLang } from '../i18n/LanguageContext';
 import MapPicker from '../components/MapPicker';
 import { BRANCH_STATUSES, fmtMoney, label, statusBadgeClass } from '../utils/labels';
 
-const TABS = [
-  { key: 'branches', text: 'الفروع' },
-  { key: 'cities', text: 'المدن' },
-  { key: 'districts', text: 'المديريات' },
-  { key: 'prices', text: 'أسعار الشحن' },
-];
-
 export default function Locations() {
+  const { tr } = useLang();
   const [tab, setTab] = useState('branches');
+  const tabs = [
+    { key: 'branches', text: tr('الفروع', 'Branches') },
+    { key: 'cities', text: tr('المدن', 'Cities') },
+    { key: 'districts', text: tr('المديريات', 'Districts') },
+    { key: 'prices', text: tr('أسعار الشحن', 'Shipping Rates') },
+  ];
+
   return (
     <div>
-      <h1 className="page-title">الفروع والمدن والتسعير</h1>
-      <div className="page-sub">إدارة الفروع والمدن والمديريات وأسعار الشحن بين المدن</div>
+      <h1 className="page-title">{tr('الفروع والمدن والتسعير', 'Branches, Cities & Pricing')}</h1>
+      <div className="page-sub">
+        {tr('إدارة الفروع والمدن والمديريات وأسعار الشحن بين المدن', 'Manage branches, cities, districts, and inter-city shipping prices')}
+      </div>
       <div className="tabs">
-        {TABS.map((t) => (
-          <button key={t.key} className={tab === t.key ? 'active' : ''} onClick={() => setTab(t.key)}>{t.text}</button>
+        {tabs.map((t) => (
+          <button key={t.key} className={tab === t.key ? 'active' : ''} onClick={() => setTab(t.key)}>
+            {t.text}
+          </button>
         ))}
       </div>
       {tab === 'branches' && <BranchesTab />}
@@ -38,7 +44,8 @@ function useCities() {
   return { ...cities, items, byId };
 }
 
-function CrudShell({ title, addLabel, list, columns, renderRow, onAdd, notice, setNotice, actionError }) {
+function CrudShell({ addLabel, list, columns, renderRow, onAdd, notice, actionError }) {
+  const { tr } = useLang();
   return (
     <div>
       {notice && <div className="alert ok">{notice}</div>}
@@ -53,7 +60,12 @@ function CrudShell({ title, addLabel, list, columns, renderRow, onAdd, notice, s
         {pageOf(list.data).items.length > 0 && (
           <div className="table-wrap">
             <table className="tbl">
-              <thead><tr>{columns.map((c) => <th key={c}>{c}</th>)}<th>إجراءات</th></tr></thead>
+              <thead>
+                <tr>
+                  {columns.map((c) => <th key={c}>{c}</th>)}
+                  <th>{tr('إجراءات', 'Actions')}</th>
+                </tr>
+              </thead>
               <tbody>{pageOf(list.data).items.map(renderRow)}</tbody>
             </table>
           </div>
@@ -65,12 +77,13 @@ function CrudShell({ title, addLabel, list, columns, renderRow, onAdd, notice, s
 
 /* ------------------------------ Branches ------------------------------ */
 function BranchesTab() {
+  const { lang, tr, locName } = useLang();
   const list = useFetch(() => locationsApi.branches(1, 100));
   const cities = useCities();
   const districts = useFetch(() => fetchAllDistricts());
   const employees = useFetch(() => employeesApi.list(1, 100));
   const users = useFetch(() => usersApi.list(1, 100));
-  const [form, setForm] = useState(null); // null | {} new | branch edit
+  const [form, setForm] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
 
@@ -79,35 +92,52 @@ function BranchesTab() {
     const emp = pageOf(employees.data).items.find((e) => e.id === id);
     if (!emp) return `#${id}`;
     const u = pageOf(users.data).items.find((x) => x.id === emp.user_id);
-    return u?.full_name || `موظف #${emp.id}`;
+    return u?.full_name || `${tr('موظف', 'Employee')} #${emp.id}`;
   };
 
   const remove = async (b) => {
-    if (!window.confirm(`حذف الفرع «${b.name}»؟ قد يرفض الخادم الحذف إذا كان الفرع مرتبطاً ببيانات أخرى.`)) return;
+    if (!window.confirm(tr(
+      `حذف الفرع «${b.name}»؟ قد يرفض الخادم الحذف إذا كان الفرع مرتبطاً ببيانات أخرى.`,
+      `Delete branch "${b.name}"? The server may reject deletion if linked to other records.`,
+    ))) return;
     setActionError(null);
-    try { await locationsApi.removeBranch(b.id); setNotice('تم حذف الفرع'); list.reload(); }
-    catch (err) { setActionError(err); }
+    try {
+      await locationsApi.removeBranch(b.id);
+      setNotice(tr('تم حذف الفرع', 'Branch deleted'));
+      list.reload();
+    } catch (err) { setActionError(err); }
   };
 
   return (
     <>
       <CrudShell
-        addLabel="+ فرع جديد" list={list} notice={notice} setNotice={setNotice} actionError={actionError}
+        addLabel={tr('+ فرع جديد', '+ New Branch')}
+        list={list}
+        notice={notice}
+        actionError={actionError}
         onAdd={() => setForm({})}
-        columns={['الاسم', 'الحالة', 'المدينة', 'المديرية', 'سعر التوصيل', 'المدير', 'العنوان']}
+        columns={[
+          tr('الاسم', 'Name'),
+          tr('الحالة', 'Status'),
+          tr('المدينة', 'City'),
+          tr('المديرية', 'District'),
+          tr('سعر التوصيل', 'Delivery Fee'),
+          tr('المدير', 'Manager'),
+          tr('العنوان', 'Address'),
+        ]}
         renderRow={(b) => (
           <tr key={b.id}>
             <td>{b.name}</td>
-            <td><span className={`badge ${statusBadgeClass(b.status)}`}>{label(BRANCH_STATUSES, b.status)}</span></td>
-            <td>{cities.byId.get(b.city_id)?.name_ar || `#${b.city_id}`}</td>
-            <td>{b.district_id ? (districtById.get(b.district_id)?.name_ar || `#${b.district_id}`) : '—'}</td>
-            <td>{b.delivery_price != null ? fmtMoney(b.delivery_price) : '—'}</td>
+            <td><span className={`badge ${statusBadgeClass(b.status)}`}>{label(BRANCH_STATUSES, b.status, lang)}</span></td>
+            <td>{locName(cities.byId.get(b.city_id), `#${b.city_id}`)}</td>
+            <td>{b.district_id ? locName(districtById.get(b.district_id), `#${b.district_id}`) : '—'}</td>
+            <td>{b.delivery_price != null ? fmtMoney(b.delivery_price, lang) : '—'}</td>
             <td>{b.manager_employee_id ? empName(b.manager_employee_id) : '—'}</td>
             <td>{b.address_details || '—'}</td>
             <td>
               <div className="btn-row">
-                <button className="btn small" onClick={() => setForm(b)}>تعديل</button>
-                <button className="btn small danger" onClick={() => remove(b)}>حذف</button>
+                <button className="btn small" onClick={() => setForm(b)}>{tr('تعديل', 'Edit')}</button>
+                <button className="btn small danger" onClick={() => remove(b)}>{tr('حذف', 'Delete')}</button>
               </div>
             </td>
           </tr>
@@ -120,7 +150,7 @@ function BranchesTab() {
           employees={pageOf(employees.data).items}
           empName={empName}
           onClose={() => setForm(null)}
-          onDone={() => { setForm(null); setNotice('تم حفظ الفرع'); list.reload(); }}
+          onDone={() => { setForm(null); setNotice(tr('تم حفظ الفرع', 'Branch saved')); list.reload(); }}
         />
       )}
     </>
@@ -128,6 +158,7 @@ function BranchesTab() {
 }
 
 function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
+  const { lang, tr, locName } = useLang();
   const [f, setF] = useState({
     name: branch?.name || '',
     status: branch?.status || 'active',
@@ -143,8 +174,7 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value, ...(k === 'city_id' ? { district_id: '' } : {}) }));
-  // Districts come from the server filtered by the chosen city — never
-  // from a client-side filter over the first page (333 rows, cap 100).
+
   const cityDistrictsFetch = useFetch(
     () => (f.city_id ? locationsApi.districts(1, 100, Number(f.city_id)) : Promise.resolve({ data: [] })),
     [f.city_id],
@@ -174,35 +204,43 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
   };
 
   return (
-    <Modal title={branch ? `تعديل فرع: ${branch.name}` : 'فرع جديد'} onClose={onClose} wide>
+    <Modal title={branch ? `${tr('تعديل فرع:', 'Edit Branch:')} ${branch.name}` : tr('فرع جديد', 'New Branch')} onClose={onClose} wide>
       <form onSubmit={submit}>
         <ErrorBox error={error} />
         <div className="form-grid">
-          <Field label="اسم الفرع" name="name" errors={errors}><input name="name" value={f.name} onChange={set('name')} required /></Field>
-          <Field label="الحالة" name="status" errors={errors}><Select name="status" value={f.status} onChange={set('status')} options={optionsFrom(BRANCH_STATUSES)} /></Field>
-          <Field label="المدينة" name="city_id" errors={errors}>
-            <Select name="city_id" value={f.city_id} onChange={set('city_id')} placeholder="اختر المدينة…" options={optionsFromList(cities, 'id', (c) => c.name_ar)} />
+          <Field label={tr('اسم الفرع', 'Branch Name')} name="name" errors={errors}>
+            <input name="name" value={f.name} onChange={set('name')} required />
           </Field>
-          <Field label="المديرية (اختياري)" name="district_id" errors={errors}>
-            <Select name="district_id" value={f.district_id} onChange={set('district_id')} placeholder="بدون مديرية محددة" options={optionsFromList(cityDistricts, 'id', (d) => d.name_ar)} />
+          <Field label={tr('الحالة', 'Status')} name="status" errors={errors}>
+            <Select name="status" value={f.status} onChange={set('status')} options={optionsFrom(BRANCH_STATUSES, lang)} />
           </Field>
-          <Field label="سعر التوصيل داخل المدينة" name="delivery_price" errors={errors}><input name="delivery_price" type="number" min="0" step="any" value={f.delivery_price} onChange={set('delivery_price')} /></Field>
-          <Field label="مدير الفرع (موظف)" name="manager_employee_id" errors={errors}>
-            <Select name="manager_employee_id" value={f.manager_employee_id} onChange={set('manager_employee_id')} placeholder="بدون مدير" options={optionsFromList(employees, 'id', (emp) => empName(emp.id))} />
+          <Field label={tr('المدينة', 'City')} name="city_id" errors={errors}>
+            <Select name="city_id" value={f.city_id} onChange={set('city_id')} placeholder={tr('اختر المدينة…', 'Select city…')} options={optionsFromList(cities, 'id', (c) => locName(c))} />
+          </Field>
+          <Field label={tr('المديرية (اختياري)', 'District (Optional)')} name="district_id" errors={errors}>
+            <Select name="district_id" value={f.district_id} onChange={set('district_id')} placeholder={tr('بدون مديرية محددة', 'No specific district')} options={optionsFromList(cityDistricts, 'id', (d) => locName(d))} />
+          </Field>
+          <Field label={tr('سعر التوصيل داخل المدينة', 'In-City Delivery Fee')} name="delivery_price" errors={errors}>
+            <input name="delivery_price" type="number" min="0" step="any" value={f.delivery_price} onChange={set('delivery_price')} />
+          </Field>
+          <Field label={tr('مدير الفرع (موظف)', 'Branch Manager (Employee)')} name="manager_employee_id" errors={errors}>
+            <Select name="manager_employee_id" value={f.manager_employee_id} onChange={set('manager_employee_id')} placeholder={tr('بدون مدير', 'No manager')} options={optionsFromList(employees, 'id', (emp) => empName(emp.id))} />
           </Field>
         </div>
-        <Field label="موقع الفرع على الخريطة (اختياري)" name="latitude" errors={errors}>
+        <Field label={tr('موقع الفرع على الخريطة (اختياري)', 'Branch Location on Map (Optional)')} name="latitude" errors={errors}>
           <MapPicker
             value={{ latitude: f.latitude, longitude: f.longitude }}
             onChange={({ latitude, longitude }) => setF((s) => ({ ...s, latitude, longitude }))}
           />
         </Field>
-        <Field label="تفاصيل العنوان" name="address_details" errors={errors}>
+        <Field label={tr('تفاصيل العنوان', 'Address Details')} name="address_details" errors={errors}>
           <textarea name="address_details" value={f.address_details} onChange={set('address_details')} rows={2} style={{ width: '100%' }} />
         </Field>
         <div className="btn-row">
-          <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>
-          <button type="button" className="btn" onClick={onClose}>إلغاء</button>
+          <button className="btn primary" disabled={busy}>
+            {busy ? tr('جارٍ الحفظ…', 'Saving…') : tr('حفظ', 'Save')}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>{tr('إلغاء', 'Cancel')}</button>
         </div>
       </form>
     </Modal>
@@ -211,29 +249,40 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
 
 /* ------------------------------ Cities ------------------------------ */
 function CitiesTab() {
+  const { tr, locName } = useLang();
   const list = useFetch(() => locationsApi.cities(1, 100));
   const [form, setForm] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+
   const remove = async (c) => {
-    if (!window.confirm(`حذف مدينة «${c.name_ar}»؟`)) return;
+    if (!window.confirm(tr(`حذف مدينة «${c.name_ar}»؟`, `Delete city "${locName(c)}"?`))) return;
     setActionError(null);
-    try { await locationsApi.removeCity(c.id); setNotice('تم حذف المدينة'); list.reload(); }
-    catch (err) { setActionError(err); }
+    try {
+      await locationsApi.removeCity(c.id);
+      setNotice(tr('تم حذف المدينة', 'City deleted'));
+      list.reload();
+    } catch (err) { setActionError(err); }
   };
+
   return (
     <>
       <CrudShell
-        addLabel="+ مدينة جديدة" list={list} notice={notice} setNotice={setNotice} actionError={actionError}
+        addLabel={tr('+ مدينة جديدة', '+ New City')}
+        list={list}
+        notice={notice}
+        actionError={actionError}
         onAdd={() => setForm({})}
-        columns={['الاسم بالعربية', 'الاسم بالإنجليزية', 'الكود (code)']}
+        columns={[tr('الاسم بالعربية', 'Arabic Name'), tr('الاسم بالإنجليزية', 'English Name'), tr('الكود (code)', 'Code')]}
         renderRow={(c) => (
           <tr key={c.id}>
-            <td>{c.name_ar}</td><td>{c.name_en}</td><td dir="ltr" style={{ textAlign: 'right' }}>{c.code || '—'}</td>
+            <td>{c.name_ar}</td>
+            <td>{c.name_en}</td>
+            <td dir="ltr" style={{ textAlign: 'right' }}>{c.code || '—'}</td>
             <td>
               <div className="btn-row">
-                <button className="btn small" onClick={() => setForm(c)}>تعديل</button>
-                <button className="btn small danger" onClick={() => remove(c)}>حذف</button>
+                <button className="btn small" onClick={() => setForm(c)}>{tr('تعديل', 'Edit')}</button>
+                <button className="btn small danger" onClick={() => remove(c)}>{tr('حذف', 'Delete')}</button>
               </div>
             </td>
           </tr>
@@ -241,18 +290,18 @@ function CitiesTab() {
       />
       {form !== null && (
         <SimpleForm
-          title={form.id ? `تعديل مدينة: ${form.name_ar}` : 'مدينة جديدة'}
+          title={form.id ? `${tr('تعديل مدينة:', 'Edit City:')} ${locName(form)}` : tr('مدينة جديدة', 'New City')}
           fields={[
-            { name: 'name_ar', label: 'الاسم بالعربية', value: form.name_ar || '' },
-            { name: 'name_en', label: 'الاسم بالإنجليزية', value: form.name_en || '' },
-            { name: 'code', label: 'الكود (code) — أحرف إنجليزية صغيرة وشرطة سفلية، مثال: sanaa', value: form.code || '' },
+            { name: 'name_ar', label: tr('الاسم بالعربية', 'Arabic Name'), value: form.name_ar || '' },
+            { name: 'name_en', label: tr('الاسم بالإنجليزية', 'English Name'), value: form.name_en || '' },
+            { name: 'code', label: tr('الكود (code) — أحرف إنجليزية صغيرة وشرطة سفلية، مثال: sanaa', 'Code — lowercase English + underscores, e.g. sanaa'), value: form.code || '', optional: true },
           ]}
           onClose={() => setForm(null)}
           onSubmit={async (body) => {
             const payload = { ...body, code: body.code?.trim() || null };
             if (form.id) await locationsApi.updateCity(form.id, payload);
             else await locationsApi.createCity(payload);
-            setForm(null); setNotice('تم حفظ المدينة'); list.reload();
+            setForm(null); setNotice(tr('تم حفظ المدينة', 'City saved')); list.reload();
           }}
         />
       )}
@@ -262,10 +311,9 @@ function CitiesTab() {
 
 /* ------------------------------ Districts ------------------------------ */
 function DistrictsTab() {
+  const { tr, locName } = useLang();
   const cities = useCities();
   const [cityId, setCityId] = useState('');
-  // Server-side filter: a city has at most 31 districts, so one
-  // filtered page is complete. "All cities" pages through everything.
   const list = useFetch(
     () => (cityId ? locationsApi.districts(1, 100, Number(cityId)) : fetchAllDistricts()),
     [cityId],
@@ -273,35 +321,46 @@ function DistrictsTab() {
   const [form, setForm] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+
   const remove = async (d) => {
-    if (!window.confirm(`حذف مديرية «${d.name_ar}»؟`)) return;
+    if (!window.confirm(tr(`حذف مديرية «${d.name_ar}»؟`, `Delete district "${locName(d)}"?`))) return;
     setActionError(null);
-    try { await locationsApi.removeDistrict(d.id); setNotice('تم حذف المديرية'); list.reload(); }
-    catch (err) { setActionError(err); }
+    try {
+      await locationsApi.removeDistrict(d.id);
+      setNotice(tr('تم حذف المديرية', 'District deleted'));
+      list.reload();
+    } catch (err) { setActionError(err); }
   };
+
   return (
     <>
       <div className="toolbar" style={{ marginBottom: 12 }}>
-        <Field label="المدينة">
+        <Field label={tr('المدينة', 'City')}>
           <Select
-            name="city_id" value={cityId} onChange={(e) => setCityId(e.target.value)} placeholder="كل المدن"
-            options={[{ value: '', label: 'كل المدن' }, ...optionsFromList(cities.items, 'id', (c) => c.name_ar)]}
+            name="city_id"
+            value={cityId}
+            onChange={(e) => setCityId(e.target.value)}
+            options={[{ value: '', label: tr('كل المدن', 'All Cities') }, ...optionsFromList(cities.items, 'id', (c) => locName(c))]}
           />
         </Field>
       </div>
       <CrudShell
-        addLabel="+ مديرية جديدة" list={list} notice={notice} setNotice={setNotice} actionError={actionError}
+        addLabel={tr('+ مديرية جديدة', '+ New District')}
+        list={list}
+        notice={notice}
+        actionError={actionError}
         onAdd={() => setForm({})}
-        columns={['المديرية', 'الاسم بالإنجليزية', 'الكود (code)', 'المدينة']}
+        columns={[tr('المديرية', 'District (AR)'), tr('الاسم بالإنجليزية', 'English Name'), tr('الكود (code)', 'Code'), tr('المدينة', 'City')]}
         renderRow={(d) => (
           <tr key={d.id}>
-            <td>{d.name_ar}</td><td>{d.name_en || '—'}</td>
+            <td>{d.name_ar}</td>
+            <td>{d.name_en || '—'}</td>
             <td dir="ltr" style={{ textAlign: 'right' }}>{d.code || '—'}</td>
-            <td>{cities.byId.get(d.city_id)?.name_ar || `#${d.city_id}`}</td>
+            <td>{locName(cities.byId.get(d.city_id), `#${d.city_id}`)}</td>
             <td>
               <div className="btn-row">
-                <button className="btn small" onClick={() => setForm(d)}>تعديل</button>
-                <button className="btn small danger" onClick={() => remove(d)}>حذف</button>
+                <button className="btn small" onClick={() => setForm(d)}>{tr('تعديل', 'Edit')}</button>
+                <button className="btn small danger" onClick={() => remove(d)}>{tr('حذف', 'Delete')}</button>
               </div>
             </td>
           </tr>
@@ -312,7 +371,7 @@ function DistrictsTab() {
           district={form.id ? form : null}
           cities={cities.items}
           onClose={() => setForm(null)}
-          onDone={() => { setForm(null); setNotice('تم حفظ المديرية'); list.reload(); }}
+          onDone={() => { setForm(null); setNotice(tr('تم حفظ المديرية', 'District saved')); list.reload(); }}
         />
       )}
     </>
@@ -320,11 +379,13 @@ function DistrictsTab() {
 }
 
 function DistrictForm({ district, cities, onClose, onDone }) {
+  const { tr, locName } = useLang();
   const [f, setF] = useState({ city_id: district?.city_id || '', name_ar: district?.name_ar || '', name_en: district?.name_en || '', code: district?.code || '' });
   const [errors, setErrors] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
+
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setError(null); setErrors(null);
@@ -336,19 +397,28 @@ function DistrictForm({ district, cities, onClose, onDone }) {
     } catch (err) { setErrors(err.errors || null); setError(err.errors ? null : err); }
     finally { setBusy(false); }
   };
+
   return (
-    <Modal title={district ? `تعديل مديرية: ${district.name_ar}` : 'مديرية جديدة'} onClose={onClose}>
+    <Modal title={district ? `${tr('تعديل مديرية:', 'Edit District:')} ${locName(district)}` : tr('مديرية جديدة', 'New District')} onClose={onClose}>
       <form onSubmit={submit}>
         <ErrorBox error={error} />
-        <Field label="المدينة" name="city_id" errors={errors}>
-          <Select name="city_id" value={f.city_id} onChange={set('city_id')} placeholder="اختر المدينة…" options={optionsFromList(cities, 'id', (c) => c.name_ar)} />
+        <Field label={tr('المدينة', 'City')} name="city_id" errors={errors}>
+          <Select name="city_id" value={f.city_id} onChange={set('city_id')} placeholder={tr('اختر المدينة…', 'Select city…')} options={optionsFromList(cities, 'id', (c) => locName(c))} />
         </Field>
-        <Field label="اسم المديرية بالعربية" name="name_ar" errors={errors}><input name="name_ar" value={f.name_ar} onChange={set('name_ar')} required /></Field>
-        <Field label="اسم المديرية بالإنجليزية (اختياري)" name="name_en" errors={errors}><input name="name_en" value={f.name_en} onChange={set('name_en')} /></Field>
-        <Field label="الكود (code) — أحرف إنجليزية صغيرة وشرطة سفلية، مثال: al_sabain" name="code" errors={errors}><input name="code" value={f.code} onChange={set('code')} dir="ltr" style={{ textAlign: 'left' }} /></Field>
+        <Field label={tr('اسم المديرية بالعربية', 'District Name (Arabic)')} name="name_ar" errors={errors}>
+          <input name="name_ar" value={f.name_ar} onChange={set('name_ar')} required />
+        </Field>
+        <Field label={tr('اسم المديرية بالإنجليزية (اختياري)', 'District Name (English, Optional)')} name="name_en" errors={errors}>
+          <input name="name_en" value={f.name_en} onChange={set('name_en')} />
+        </Field>
+        <Field label={tr('الكود (code) — أحرف إنجليزية صغيرة وشرطة سفلية، مثال: al_sabain', 'Code — lowercase English + underscores, e.g. al_sabain')} name="code" errors={errors}>
+          <input name="code" value={f.code} onChange={set('code')} dir="ltr" style={{ textAlign: 'left' }} />
+        </Field>
         <div className="btn-row">
-          <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>
-          <button type="button" className="btn" onClick={onClose}>إلغاء</button>
+          <button className="btn primary" disabled={busy}>
+            {busy ? tr('جارٍ الحفظ…', 'Saving…') : tr('حفظ', 'Save')}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>{tr('إلغاء', 'Cancel')}</button>
         </div>
       </form>
     </Modal>
@@ -357,32 +427,45 @@ function DistrictForm({ district, cities, onClose, onDone }) {
 
 /* ------------------------------ Prices ------------------------------ */
 function PricesTab() {
+  const { lang, tr, locName } = useLang();
   const list = useFetch(() => locationsApi.prices(1, 100));
   const cities = useCities();
   const [form, setForm] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+
   const remove = async (p) => {
-    if (!window.confirm('حذف سعر الشحن هذا؟')) return;
+    if (!window.confirm(tr('حذف سعر الشحن هذا؟', 'Delete this shipping rate?'))) return;
     setActionError(null);
-    try { await locationsApi.removePrice(p.id); setNotice('تم حذف السعر'); list.reload(); }
-    catch (err) { setActionError(err); }
+    try {
+      await locationsApi.removePrice(p.id);
+      setNotice(tr('تم حذف السعر', 'Shipping rate deleted'));
+      list.reload();
+    } catch (err) { setActionError(err); }
   };
+
   return (
     <>
       <CrudShell
-        addLabel="+ سعر شحن جديد" list={list} notice={notice} setNotice={setNotice} actionError={actionError}
+        addLabel={tr('+ سعر شحن جديد', '+ New Rate')}
+        list={list}
+        notice={notice}
+        actionError={actionError}
         onAdd={() => setForm({})}
-        columns={['من مدينة', 'إلى مدينة', 'السعر لكل كغ']}
+        columns={[
+          tr('من مدينة', 'From City'),
+          tr('إلى مدينة', 'To City'),
+          tr('السعر لكل كغ', 'Price per kg'),
+        ]}
         renderRow={(p) => (
           <tr key={p.id}>
-            <td>{cities.byId.get(p.source_city_id)?.name_ar || `#${p.source_city_id}`}</td>
-            <td>{cities.byId.get(p.destination_city_id)?.name_ar || `#${p.destination_city_id}`}</td>
-            <td>{p.price_per_kg != null ? fmtMoney(p.price_per_kg) : '—'}</td>
+            <td>{locName(cities.byId.get(p.source_city_id), `#${p.source_city_id}`)}</td>
+            <td>{locName(cities.byId.get(p.destination_city_id), `#${p.destination_city_id}`)}</td>
+            <td>{p.price_per_kg != null ? fmtMoney(p.price_per_kg, lang) : '—'}</td>
             <td>
               <div className="btn-row">
-                <button className="btn small" onClick={() => setForm(p)}>تعديل</button>
-                <button className="btn small danger" onClick={() => remove(p)}>حذف</button>
+                <button className="btn small" onClick={() => setForm(p)}>{tr('تعديل', 'Edit')}</button>
+                <button className="btn small danger" onClick={() => remove(p)}>{tr('حذف', 'Delete')}</button>
               </div>
             </td>
           </tr>
@@ -393,7 +476,7 @@ function PricesTab() {
           price={form.id ? form : null}
           cities={cities.items}
           onClose={() => setForm(null)}
-          onDone={() => { setForm(null); setNotice('تم حفظ السعر'); list.reload(); }}
+          onDone={() => { setForm(null); setNotice(tr('تم حفظ السعر', 'Shipping rate saved')); list.reload(); }}
         />
       )}
     </>
@@ -401,6 +484,7 @@ function PricesTab() {
 }
 
 function PriceForm({ price, cities, onClose, onDone }) {
+  const { tr, locName } = useLang();
   const [f, setF] = useState({
     source_city_id: price?.source_city_id || '',
     destination_city_id: price?.destination_city_id || '',
@@ -410,6 +494,7 @@ function PriceForm({ price, cities, onClose, onDone }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
+
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setError(null); setErrors(null);
@@ -425,32 +510,38 @@ function PriceForm({ price, cities, onClose, onDone }) {
     } catch (err) { setErrors(err.errors || null); setError(err.errors ? null : err); }
     finally { setBusy(false); }
   };
+
   return (
-    <Modal title={price ? 'تعديل سعر شحن' : 'سعر شحن جديد'} onClose={onClose}>
+    <Modal title={price ? tr('تعديل سعر شحن', 'Edit Shipping Rate') : tr('سعر شحن جديد', 'New Shipping Rate')} onClose={onClose}>
       <form onSubmit={submit}>
         <ErrorBox error={error} />
-        <Field label="مدينة المصدر" name="source_city_id" errors={errors}>
-          <Select name="source_city_id" value={f.source_city_id} onChange={set('source_city_id')} placeholder="اختر…" options={optionsFromList(cities, 'id', (c) => c.name_ar)} />
+        <Field label={tr('مدينة المصدر', 'Origin City')} name="source_city_id" errors={errors}>
+          <Select name="source_city_id" value={f.source_city_id} onChange={set('source_city_id')} placeholder={tr('اختر…', 'Select…')} options={optionsFromList(cities, 'id', (c) => locName(c))} />
         </Field>
-        <Field label="مدينة الوجهة" name="destination_city_id" errors={errors}>
-          <Select name="destination_city_id" value={f.destination_city_id} onChange={set('destination_city_id')} placeholder="اختر…" options={optionsFromList(cities, 'id', (c) => c.name_ar)} />
+        <Field label={tr('مدينة الوجهة', 'Destination City')} name="destination_city_id" errors={errors}>
+          <Select name="destination_city_id" value={f.destination_city_id} onChange={set('destination_city_id')} placeholder={tr('اختر…', 'Select…')} options={optionsFromList(cities, 'id', (c) => locName(c))} />
         </Field>
-        <Field label="السعر لكل كغ" name="price_per_kg" errors={errors}><input name="price_per_kg" type="number" min="0" step="any" value={f.price_per_kg} onChange={set('price_per_kg')} required /></Field>
+        <Field label={tr('السعر لكل كغ', 'Price per kg')} name="price_per_kg" errors={errors}>
+          <input name="price_per_kg" type="number" min="0" step="any" value={f.price_per_kg} onChange={set('price_per_kg')} required />
+        </Field>
         <div className="btn-row">
-          <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>
-          <button type="button" className="btn" onClick={onClose}>إلغاء</button>
+          <button className="btn primary" disabled={busy}>
+            {busy ? tr('جارٍ الحفظ…', 'Saving…') : tr('حفظ', 'Save')}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>{tr('إلغاء', 'Cancel')}</button>
         </div>
       </form>
     </Modal>
   );
 }
 
-/* Generic two-field form (cities) */
 function SimpleForm({ title, fields, onClose, onSubmit }) {
+  const { tr } = useLang();
   const [values, setValues] = useState(() => Object.fromEntries(fields.map((f) => [f.name, f.value])));
   const [errors, setErrors] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setError(null); setErrors(null);
@@ -458,18 +549,21 @@ function SimpleForm({ title, fields, onClose, onSubmit }) {
     catch (err) { setErrors(err.errors || null); setError(err.errors ? null : err); }
     finally { setBusy(false); }
   };
+
   return (
     <Modal title={title} onClose={onClose}>
       <form onSubmit={submit}>
         <ErrorBox error={error} />
         {fields.map((f) => (
           <Field key={f.name} label={f.label} name={f.name} errors={errors}>
-            <input name={f.name} value={values[f.name]} onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))} required />
+            <input name={f.name} value={values[f.name]} onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))} required={!f.optional} dir={f.name === 'code' ? 'ltr' : undefined} style={f.name === 'code' ? { textAlign: 'left' } : undefined} />
           </Field>
         ))}
         <div className="btn-row">
-          <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>
-          <button type="button" className="btn" onClick={onClose}>إلغاء</button>
+          <button className="btn primary" disabled={busy}>
+            {busy ? tr('جارٍ الحفظ…', 'Saving…') : tr('حفظ', 'Save')}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>{tr('إلغاء', 'Cancel')}</button>
         </div>
       </form>
     </Modal>

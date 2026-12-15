@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { useFetch, pageOf } from '../hooks/useFetch';
 import { notificationsApi } from '../api/endpoints';
 import { Empty, ErrorBox, Pagination, Spinner } from '../components/ui';
+import { useLang } from '../i18n/LanguageContext';
 import { fmtDateTime } from '../utils/labels';
 
 export default function Notifications() {
+  const { lang, tr } = useLang();
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
@@ -24,34 +26,47 @@ export default function Notifications() {
     setActionError(null);
     try {
       await notificationsApi.markAllRead();
-      setNotice('تم تعليم كل الإشعارات كمقروءة');
+      setNotice(tr('تم تعليم كل الإشعارات كمقروءة', 'All notifications marked as read'));
       list.reload();
     } catch (err) { setActionError(err); }
   };
 
   return (
     <div>
-      <h1 className="page-title">الإشعارات</h1>
-      <div className="page-sub">{unread > 0 ? `لديك ${unread} إشعار غير مقروء` : 'لا توجد إشعارات غير مقروءة'}</div>
+      <h1 className="page-title">{tr('الإشعارات', 'Notifications')}</h1>
+      <div className="page-sub">
+        {unread > 0
+          ? tr(`لديك ${unread} إشعار غير مقروء`, `You have ${unread} unread notification${unread === 1 ? '' : 's'}`)
+          : tr('لا توجد إشعارات غير مقروءة', 'No unread notifications')}
+      </div>
       {notice && <div className="alert ok">{notice}</div>}
       <ErrorBox error={actionError} />
       <div className="toolbar">
-        <button className="btn teal" onClick={markAll} disabled={unread === 0}>تعليم الكل كمقروء</button>
-        <button className="btn" onClick={() => list.reload()}>تحديث</button>
+        <button className="btn teal" onClick={markAll} disabled={unread === 0}>
+          {tr('تعليم الكل كمقروء', 'Mark All Read')}
+        </button>
+        <button className="btn" onClick={() => list.reload()}>
+          {tr('تحديث', 'Refresh')}
+        </button>
       </div>
 
       {list.loading && <Spinner />}
       <ErrorBox error={list.error} onRetry={list.reload} />
-      {!list.loading && items.length === 0 && <Empty text="لا توجد إشعارات" />}
+      {!list.loading && items.length === 0 && <Empty text={tr('لا توجد إشعارات', 'No notifications')} />}
       {items.map((n) => (
         <div key={n.id} className={`notif-item${n.is_read ? '' : ' unread'}`}>
           <div style={{ flex: 1 }}>
             <div className="n-title">{n.title}</div>
             {n.body && <div className="n-body">{n.body}</div>}
-            <div className="n-date">{fmtDateTime(n.created_at)}{n.shipment_id ? ` — شحنة #${n.shipment_id}` : ''}</div>
+            <div className="n-date">
+              {fmtDateTime(n.created_at, lang)}
+              {n.shipment_id ? ` — ${tr('شحنة', 'Shipment')} #${n.shipment_id}` : ''}
+            </div>
           </div>
           {!n.is_read && (
-            <button className="btn small" onClick={() => markRead(n)}>تعليم كمقروء</button>
+            <button className="btn small" onClick={() => markRead(n)}>
+              {tr('تعليم كمقروء', 'Mark Read')}
+            </button>
           )}
         </div>
       ))}

@@ -1,9 +1,12 @@
 import { useState } from 'react';
+import { Globe } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { Field } from '../components/ui';
+import { useLang } from '../i18n/LanguageContext';
 
 export default function Login() {
   const { login } = useAuth();
+  const { lang, toggleLang, t } = useLang();
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
@@ -20,7 +23,7 @@ export default function Login() {
       window.location.hash = '#/dashboard';
     } catch (err) {
       setFieldErrors(err.errors || null);
-      setError(err.message || 'تعذر تسجيل الدخول');
+      setError(err.message || t('login.errorFallback'));
     } finally {
       setBusy(false);
     }
@@ -28,30 +31,60 @@ export default function Login() {
 
   return (
     <div className="login-wrap">
+      <button
+        type="button"
+        className="fy-icon-btn w-auto px-3 gap-1 fw-bold position-fixed top-0 end-0 m-3"
+        style={{ fontSize: '0.8rem' }}
+        onClick={toggleLang}
+        title={t('switchLangTitle')}
+        aria-label={t('switchLangTitle')}
+      >
+        <Globe size={15} />
+        <span>{t('switchLangBadge')}</span>
+      </button>
+
       <div className="login-card">
         <div className="brand">
-          <img src="/logo-ydan-biad.png" alt="يد بيد" className="logo-img" />
-          <div style={{ color: 'var(--muted)', fontSize: 14 }}>لوحة تحكم مدير النظام</div>
+          <img src="/logo-ydan-biad.png" alt={t('brandFull')} className="logo-img" />
+          <div className="logo">{t('brandFull')}</div>
+          <div className="fy-text-secondary" style={{ fontSize: '0.86rem' }}>
+            {t('login.subtitle')}
+          </div>
         </div>
-        <form className="card" onSubmit={submit}>
+
+        <form className="fy-card" onSubmit={submit}>
           {error && <div className="alert error">{error}</div>}
-          <Field label="رقم الهاتف" name="phone" errors={fieldErrors}>
+          <Field label={t('login.phoneLabel')} name="phone" errors={fieldErrors}>
             <input
-              name="phone" value={phone} onChange={(e) => setPhone(e.target.value)}
-              placeholder="7xxxxxxxx" dir="ltr" style={{ textAlign: 'right' }} required
+              name="phone"
+              className="form-control shadow-none"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="7xxxxxxxx"
+              dir="ltr"
+              style={{ textAlign: lang === 'ar' ? 'right' : 'left' }}
+              required
             />
           </Field>
-          <Field label="كلمة المرور" name="password" errors={fieldErrors}>
+          <Field label={t('login.passwordLabel')} name="password" errors={fieldErrors}>
             <input
-              name="password" type="password" value={password}
-              onChange={(e) => setPassword(e.target.value)} required
+              name="password"
+              type="password"
+              className="form-control shadow-none"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
             />
           </Field>
-          <button className="btn primary" style={{ width: '100%' }} disabled={busy}>
-            {busy ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول'}
+          <button
+            type="submit"
+            className="btn primary w-100 py-2 mt-1"
+            disabled={busy}
+          >
+            {busy ? t('login.submitting') : t('login.submit')}
           </button>
-          <p style={{ color: 'var(--muted)', fontSize: 12.5, marginBottom: 0 }}>
-            هذه اللوحة مخصصة لمدير النظام فقط. حسابات العملاء والموصّلين والسائقين وموظفي الفروع تستخدم تطبيقاتها ووحدات التحكم الخاصة بها.
+          <p className="fy-text-secondary mt-3 mb-0" style={{ fontSize: '0.78rem', lineHeight: 1.6 }}>
+            {t('login.adminOnlyNote')}
           </p>
         </form>
       </div>
