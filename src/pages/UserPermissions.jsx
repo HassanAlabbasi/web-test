@@ -57,30 +57,43 @@ function groupCatalog(catalog, tr) {
 
 const permLabel = (p, lang) => (lang === 'ar' ? (p.label_ar || p.label || p.code) : (p.label_en || p.label || p.label_ar || p.code));
 
-/* ---------------- Per-employee permissions modal ---------------- */
-export function UserPermissionsModal({ user, onClose, onDone }) {
+/* ---------------- Permissions modal (employee / job) ---------------- */
+/* Three-state per permission: افتراضي (null) / منح (true) / منع (false).
+   For an employee the default is the role default; for a job title the
+   default falls through to the employee role default, so the effective
+   state is only known when an override exists (or the backend returns
+   an effective map). */
+export function PermissionsModal({ title, subtitle, fetchOverrides, saveOverrides, defaultSet, defaultLabel, onClose, onDone, doneMessage }) {
   const { lang, tr } = useLang();
   const catalogFetch = useFetch(() => permissionsApi.catalog());
-  const userFetch = useFetch(() => permissionsApi.forUser(user.id), [user.id]);
-  const [state, setState] = useState(null); // {code: null|true|false}
+  const overridesFetch = useFetch(fetchOverrides);
+  const [state, setState] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
   const catalog = useMemo(() => catalogOf(catalogFetch.data), [catalogFetch.data]);
-  const defaults = useMemo(() => roleDefaultsOf(catalogFetch.data), [catalogFetch.data]);
-  const roleDefault = defaults[user.role] || new Set();
 
   useEffect(() => {
-    if (!catalogFetch.data || !userFetch.data || state) return;
-    const overrides = overridesOf(userFetch.data);
+    if (!catalogFetch.data || !overridesFetch.data || state) return;
+    const overrides = overridesOf(overridesFetch.data);
     const initial = {};
     catalog.forEach((p) => { initial[p.code] = p.code in overrides ? overrides[p.code] : null; });
     setState(initial);
-  }, [catalogFetch.data, userFetch.data, catalog, state]);
+  }, [catalogFetch.data, overridesFetch.data, catalog, state]);
 
-  const effective = (code) => (state?.[code] === null || state?.[code] === undefined ? roleDefault.has(code) : state[code]);
+  const backendEffective = useMemo(() => {
+    const r = unwrap(overridesFetch.data);
+    return r.effective && typeof r.effective === 'object' ? r.effective : null;
+  }, [overridesFetch.data]);
+
+  const effective = (code) => {
+    if (state?.[code] !== null && state?.[code] !== undefined) return state[code];
+    if (defaultSet) return defaultSet.has(code);
+    if (backendEffective && code in backendEffective) return !!backendEffective[code];
+    return null; // حسب الدور
+  };
   const dirty = state && catalog.some((p) => {
-    const overrides = overridesOf(userFetch.data);
+    const overrides = overridesOf(overridesFetch.data);
     const before = p.code in overrides ? overrides[p.code] : null;
     return state[p.code] !== before;
   });
@@ -88,8 +101,8 @@ export function UserPermissionsModal({ user, onClose, onDone }) {
   const save = async () => {
     setBusy(true); setError(null);
     try {
-      await permissionsApi.saveForUser(user.id, state);
-      onDone(tr(`تم حفظ صلاحيات ${user.full_name}`, `Saved permissions for ${user.full_name}`));
+      await saveOverrides(state);
+      onDone(doneMessage);
     } catch (err) {
       setError(err);
     } finally {
@@ -97,19 +110,14 @@ export function UserPermissionsModal({ user, onClose, onDone }) {
     }
   };
 
-  const loading = catalogFetch.loading || userFetch.loading;
-  const loadError = catalogFetch.error || userFetch.error;
+  const loading = catalogFetch.loading || overridesFetch.loading;
+  const loadError = catalogFetch.error || overridesFetch.error;
 
   return (
-    <Modal title={`${tr('صلاحيات:', 'Permissions:')} ${user.full_name} — ${label(ROLES, user.role, lang)}`} onClose={onClose} wide>
-      <div className="page-sub">
-        {tr(
-          'لكل صلاحية ثلاث حالات: افتراضي للدور، أو منح صريح لهذا الموظف، أو منع صريح. تُفرض الصلاحيات في النظام نفسه لا في الواجهة فقط.',
-          'Each permission is three-state: role default, explicit grant, or explicit deny for this employee. Enforced server-side.',
-        )}
-      </div>
+    <Modal title={title} onClose={onClose} wide>
+      <div className="page-sub">{subtitle}</div>
       {loading && <Spinner />}
-      <ErrorBox error={loadError} onRetry={() => { catalogFetch.reload(); userFetch.reload(); }} />
+      <ErrorBox error={loadError} onRetry={() => { catalogFetch.reload(); overridesFetch.reload(); }} />
       <ErrorBox error={error} />
       {!loading && !loadError && catalog.length === 0 && (
         <Empty text={tr('لا توجد صلاحيات معرفة بعد', 'No permissions defined yet')} />
@@ -122,25 +130,27 @@ export function UserPermissionsModal({ user, onClose, onDone }) {
               <thead>
                 <tr>
                   <th>{tr('الصلاحية', 'Permission')}</th>
-                  <th>{tr('افتراضي الدور', 'Role Default')}</th>
+                  <th>{defaultLabel}</th>
                   <th>{tr('الحالة الفعلية', 'Effective')}</th>
                   <th>{tr('التخصيص', 'Override')}</th>
                 </tr>
               </thead>
               <tbody>
-                {perms.map((p) => (
+                {perms.map((p) => {
+                  const eff = effective(p.code);
+                  return (
                   <tr key={p.code}>
                     <td>{permLabel(p, lang)} <span dir="ltr" style={{ opacity: 0.55, fontSize: 12 }}>{p.code}</span></td>
-                    <td>{roleDefault.has(p.code) ? tr('ممنوحة', 'Granted') : tr('ممنوعة', 'Denied')}</td>
+                    <td>{defaultSet ? (defaultSet.has(p.code) ? tr('ممنوحة', 'Granted') : tr('ممنوعة', 'Denied')) : tr('حسب الدور', 'By Role')}</td>
                     <td>
-                      <span className={`badge ${effective(p.code) ? 'green' : 'red'}`}>
-                        {effective(p.code) ? tr('ممنوحة', 'Granted') : tr('ممنوعة', 'Denied')}
-                      </span>
+                      {eff === null
+                        ? <span className="badge">{tr('حسب الدور', 'By Role')}</span>
+                        : <span className={`badge ${eff ? 'green' : 'red'}`}>{eff ? tr('ممنوحة', 'Granted') : tr('ممنوعة', 'Denied')}</span>}
                     </td>
                     <td>
                       <div className="btn-row" role="group" aria-label={permLabel(p, lang)}>
                         <button type="button" className={`btn small${state[p.code] === null ? ' primary' : ''}`} onClick={() => setState((s) => ({ ...s, [p.code]: null }))}>
-                          {tr('افتراضي للدور', 'Role Default')}
+                          {tr('افتراضي', 'Default')}
                         </button>
                         <button type="button" className={`btn small${state[p.code] === true ? ' teal' : ''}`} onClick={() => setState((s) => ({ ...s, [p.code]: true }))}>
                           {tr('منح', 'Grant')}
@@ -151,7 +161,8 @@ export function UserPermissionsModal({ user, onClose, onDone }) {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -164,6 +175,48 @@ export function UserPermissionsModal({ user, onClose, onDone }) {
         <button type="button" className="btn" onClick={onClose}>{tr('إغلاق', 'Close')}</button>
       </div>
     </Modal>
+  );
+}
+
+export function UserPermissionsModal({ user, onClose, onDone }) {
+  const { lang, tr } = useLang();
+  const catalogFetch = useFetch(() => permissionsApi.catalog());
+  const defaults = useMemo(() => roleDefaultsOf(catalogFetch.data), [catalogFetch.data]);
+  return (
+    <PermissionsModal
+      title={`${tr('صلاحيات:', 'Permissions:')} ${user.full_name} — ${label(ROLES, user.role, lang)}`}
+      subtitle={tr(
+        'لكل صلاحية ثلاث حالات: افتراضي للدور، أو منح صريح لهذا الموظف، أو منع صريح. تُفرض الصلاحيات في النظام نفسه لا في الواجهة فقط.',
+        'Each permission is three-state: role default, explicit grant, or explicit deny for this employee. Enforced server-side.',
+      )}
+      fetchOverrides={() => permissionsApi.forUser(user.id)}
+      saveOverrides={(state) => permissionsApi.saveForUser(user.id, state)}
+      defaultSet={catalogFetch.data ? (defaults[user.role] || new Set()) : null}
+      defaultLabel={tr('افتراضي الدور', 'Role Default')}
+      onClose={onClose}
+      onDone={onDone}
+      doneMessage={tr(`تم حفظ صلاحيات ${user.full_name}`, `Saved permissions for ${user.full_name}`)}
+    />
+  );
+}
+
+export function JobPermissionsModal({ job, onClose, onDone }) {
+  const { tr } = useLang();
+  return (
+    <PermissionsModal
+      title={`${tr('صلاحيات وظيفة:', 'Job Permissions:')} ${job.name}`}
+      subtitle={tr(
+        'صلاحيات هذه الوظيفة تسري على كل موظف يحملها: افتراضي يعني حسب دور الموظف، أو منح صريح، أو منع صريح. تخصيص الموظف نفسه يتقدم على تخصيص الوظيفة.',
+        'These permissions apply to every employee holding this job: default means by employee role, or explicit grant/deny. Per-employee overrides take precedence.',
+      )}
+      fetchOverrides={() => permissionsApi.forJob(job.id)}
+      saveOverrides={(state) => permissionsApi.saveForJob(job.id, state)}
+      defaultSet={null}
+      defaultLabel={tr('الافتراضي', 'Default')}
+      onClose={onClose}
+      onDone={onDone}
+      doneMessage={tr(`تم حفظ صلاحيات وظيفة «${job.name}»`, `Saved permissions for job "${job.name}"`)}
+    />
   );
 }
 

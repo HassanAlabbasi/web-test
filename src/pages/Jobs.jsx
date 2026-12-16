@@ -3,11 +3,13 @@ import { useFetch, pageOf } from '../hooks/useFetch';
 import { jobsApi } from '../api/endpoints';
 import { Empty, ErrorBox, Field, Modal, Spinner } from '../components/ui';
 import { useLang } from '../i18n/LanguageContext';
+import { JobPermissionsModal } from './UserPermissions';
 
 export default function Jobs() {
   const { tr } = useLang();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [permissionsJob, setPermissionsJob] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
 
@@ -65,6 +67,9 @@ export default function Jobs() {
                         <button className="btn small" onClick={() => { setEditing(job); setShowForm(true); }}>
                           {tr('تعديل الاسم', 'Rename')}
                         </button>
+                        <button className="btn small" onClick={() => setPermissionsJob(job)}>
+                          {tr('الصلاحيات', 'Permissions')}
+                        </button>
                         <button className="btn small danger" onClick={() => remove(job)}>
                           {tr('حذف', 'Delete')}
                         </button>
@@ -77,6 +82,14 @@ export default function Jobs() {
           </div>
         )}
       </div>
+
+      {permissionsJob && (
+        <JobPermissionsModal
+          job={permissionsJob}
+          onClose={() => setPermissionsJob(null)}
+          onDone={(msg) => { setPermissionsJob(null); setNotice(msg); }}
+        />
+      )}
 
       {showForm && (
         <JobFormModal

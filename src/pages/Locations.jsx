@@ -425,7 +425,7 @@ function DistrictForm({ district, cities, onClose, onDone }) {
         <Field label={tr('الكود (code) — أحرف إنجليزية صغيرة وشرطة سفلية، مثال: al_sabain', 'Code — lowercase English + underscores, e.g. al_sabain')} name="code" errors={errors}>
           <input name="code" value={f.code} onChange={set('code')} dir="ltr" style={{ textAlign: 'left' }} />
         </Field>
-        <Field label={tr('سعر التوصيل داخل المدينة (اختياري — إن غاب اعتُمد سعر المدينة)', 'In-City Delivery Fee (optional — falls back to the city price)')} name="delivery_price" errors={errors}>
+        <Field label={tr('سعر التوصيل داخل المديرية (اختياري — إن غاب اعتُمد سعر المدينة)', 'In-District Delivery Fee (optional — falls back to the city price)')} name="delivery_price" errors={errors}>
           <input name="delivery_price" type="number" min="0" step="any" value={f.delivery_price} onChange={set('delivery_price')} />
         </Field>
         <div className="btn-row">
