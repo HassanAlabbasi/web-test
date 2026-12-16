@@ -5,6 +5,7 @@ import { imageUrl } from '../api/client';
 import { Empty, ErrorBox, Field, Modal, Pagination, Select, Spinner, optionsFrom, optionsFromList } from '../components/ui';
 import { useLang } from '../i18n/LanguageContext';
 import { GENDERS, IDENTITY_TYPES, ROLES, USER_STATUSES, fmtDate, fmtDateTime, label, statusBadgeClass } from '../utils/labels';
+import { RoleDefaultsSection, UserPermissionsModal } from './UserPermissions';
 
 function addressBody(a) {
   return {
@@ -38,6 +39,7 @@ export default function Users() {
   const [showCreate, setShowCreate] = useState(false);
   const [editUser, setEditUser] = useState(null);
   const [detailUser, setDetailUser] = useState(null);
+  const [permUser, setPermUser] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
 
@@ -127,6 +129,9 @@ export default function Users() {
                       <div className="btn-row">
                         <button className="btn small" onClick={() => setDetailUser(u)}>{tr('تفاصيل', 'Details')}</button>
                         <button className="btn small" onClick={() => setEditUser(u)}>{tr('تعديل', 'Edit')}</button>
+                        {u.role !== 'customer' && (
+                          <button className="btn small" onClick={() => setPermUser(u)}>{tr('الصلاحيات', 'Permissions')}</button>
+                        )}
                         {u.status !== 'active'
                           ? (
                             <button
@@ -154,6 +159,8 @@ export default function Users() {
         <Pagination meta={meta} onPage={setPage} />
       </div>
 
+      <RoleDefaultsSection />
+
       {showCreate && (
         <CreateUserModal
           cities={cityItems}
@@ -167,6 +174,13 @@ export default function Users() {
           cities={cityItems}
           onClose={() => setEditUser(null)}
           onDone={(msg) => { setEditUser(null); setNotice(msg || tr('تم تحديث المستخدم بنجاح', 'User updated successfully')); list.reload(); }}
+        />
+      )}
+      {permUser && (
+        <UserPermissionsModal
+          user={permUser}
+          onClose={() => setPermUser(null)}
+          onDone={(msg) => { setPermUser(null); setNotice(msg); }}
         />
       )}
       {detailUser && (

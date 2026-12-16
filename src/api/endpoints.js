@@ -38,6 +38,16 @@ export const jobsApi = {
   remove: (id) => api(`/jobs/${id}`, { method: 'DELETE' }),
 };
 
+// ---------- admin: permissions (role defaults + per-employee overrides) ----------
+// Catalog: [{code, label_ar, group}] + role defaults; per-user overrides
+// are {code: true|false|null} where null returns to the role default.
+export const permissionsApi = {
+  catalog: () => api('/admin/permissions'),
+  forUser: (id) => api(`/admin/users/${id}/permissions`),
+  saveForUser: (id, overrides) => api(`/admin/users/${id}/permissions`, { method: 'PUT', body: { overrides } }),
+  mine: () => api('/me/permissions'),
+};
+
 // ---------- admin: locations & pricing ----------
 export const locationsApi = {
   branches: (page = 1, perPage = 100) => api(`/branches${qs({ page, per_page: perPage })}`),
