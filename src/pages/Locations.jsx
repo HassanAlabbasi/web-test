@@ -44,7 +44,7 @@ function useCities() {
   return { ...cities, items, byId };
 }
 
-function CrudShell({ addLabel, list, columns, renderRow, onAdd, notice, actionError }) {
+function CrudShell({ addLabel, list, columns, renderRow, onAdd, notice, actionError, items, filters }) {
   const { tr } = useLang();
   return (
     <div>
@@ -52,12 +52,18 @@ function CrudShell({ addLabel, list, columns, renderRow, onAdd, notice, actionEr
       <ErrorBox error={actionError} />
       <div className="toolbar">
         <button className="btn primary" onClick={onAdd}>{addLabel}</button>
+        {filters}
       </div>
+      {!list.loading && items && (
+        <div className="page-sub" style={{ marginBottom: 8 }}>
+          {tr(`النتائج: ${items.length} من ${pageOf(list.data).items.length}`, `Results: ${items.length} of ${pageOf(list.data).items.length}`)}
+        </div>
+      )}
       <div className="card">
         {list.loading && <Spinner />}
         <ErrorBox error={list.error} onRetry={list.reload} />
-        {!list.loading && pageOf(list.data).items.length === 0 && <Empty />}
-        {pageOf(list.data).items.length > 0 && (
+        {!list.loading && (items ?? pageOf(list.data).items).length === 0 && <Empty text={tr('لا توجد نتائج مطابقة للبحث أو الفلاتر', 'No results match the search or filters')} />}
+        {(items ?? pageOf(list.data).items).length > 0 && (
           <div className="table-wrap">
             <table className="tbl">
               <thead>
@@ -66,13 +72,29 @@ function CrudShell({ addLabel, list, columns, renderRow, onAdd, notice, actionEr
                   <th>{tr('إجراءات', 'Actions')}</th>
                 </tr>
               </thead>
-              <tbody>{pageOf(list.data).items.map(renderRow)}</tbody>
+              <tbody>{(items ?? pageOf(list.data).items).map(renderRow)}</tbody>
             </table>
           </div>
         )}
       </div>
     </div>
   );
+}
+
+const norm = (v) => String(v ?? '').toLowerCase().trim();
+const matches = (q, ...fields) => !q || fields.some((f) => norm(f).includes(norm(q)));
+
+function SearchBox({ value, onChange, placeholder }) {
+  return (
+    <Field label={placeholder}>
+      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+    </Field>
+  );
+}
+
+function ClearFilters({ onClear }) {
+  const { tr } = useLang();
+  return <button type="button" className="btn" onClick={onClear}>{tr('مسح الفلاتر', 'Clear Filters')}</button>;
 }
 
 /* ------------------------------ Branches ------------------------------ */
@@ -86,6 +108,10 @@ function BranchesTab() {
   const [form, setForm] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [q, setQ] = useState('');
+  const [fCity, setFCity] = useState('');
+  const [fDistrict, setFDistrict] = useState('');
+  const [fStatus, setFStatus] = useState('');
 
   const districtById = useMemo(() => new Map(pageOf(districts.data).items.map((d) => [d.id, d])), [districts.data]);
   const empName = (id) => {
@@ -94,6 +120,13 @@ function BranchesTab() {
     const u = pageOf(users.data).items.find((x) => x.id === emp.user_id);
     return u?.full_name || `${tr('موظف', 'Employee')} #${emp.id}`;
   };
+
+  const filtered = pageOf(list.data).items.filter((b) =>
+    matches(q, b.name, b.address_details, locName(cities.byId.get(b.city_id), ''), b.district_id ? locName(districtById.get(b.district_id), '') : '', b.manager_employee_id ? empName(b.manager_employee_id) : '')
+    && (!fCity || b.city_id === Number(fCity))
+    && (!fDistrict || b.district_id === Number(fDistrict))
+    && (!fStatus || b.status === fStatus));
+  const filterDistricts = pageOf(districts.data).items.filter((d) => !fCity || d.city_id === Number(fCity));
 
   const remove = async (b) => {
     if (!window.confirm(tr(
@@ -113,6 +146,20 @@ function BranchesTab() {
       <CrudShell
         addLabel={tr('+ فرع جديد', '+ New Branch')}
         list={list}
+        items={filtered}
+        filters={<>
+          <SearchBox value={q} onChange={setQ} placeholder={tr('بحث بالاسم أو العنوان أو المدير…', 'Search by name, address, or manager…')} />
+          <Field label={tr('المدينة', 'City')}>
+            <Select name="f_city" value={fCity} onChange={(e) => { setFCity(e.target.value); setFDistrict(''); }} options={[{ value: '', label: tr('كل المدن', 'All Cities') }, ...optionsFromList(cities.items, 'id', (c) => locName(c))]} />
+          </Field>
+          <Field label={tr('المديرية', 'District')}>
+            <Select name="f_district" value={fDistrict} onChange={(e) => setFDistrict(e.target.value)} options={[{ value: '', label: tr('كل المديريات', 'All Districts') }, ...optionsFromList(filterDistricts, 'id', (d) => locName(d))]} />
+          </Field>
+          <Field label={tr('الحالة', 'Status')}>
+            <Select name="f_status" value={fStatus} onChange={(e) => setFStatus(e.target.value)} options={[{ value: '', label: tr('كل الحالات', 'All Statuses') }, ...optionsFrom(BRANCH_STATUSES, lang)]} />
+          </Field>
+          <ClearFilters onClear={() => { setQ(''); setFCity(''); setFDistrict(''); setFStatus(''); }} />
+        </>}
         notice={notice}
         actionError={actionError}
         onAdd={() => setForm({})}
@@ -259,6 +306,11 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
 function CitiesTab() {
   const { lang, tr, locName } = useLang();
   const list = useFetch(() => locationsApi.cities(1, 100));
+  const [q, setQ] = useState('');
+  const [fPrice, setFPrice] = useState('');
+  const filtered = pageOf(list.data).items.filter((c) =>
+    matches(q, c.name_ar, c.name_en, c.code)
+    && (!fPrice || (fPrice === 'with' ? c.delivery_price != null : c.delivery_price == null)));
   const [form, setForm] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
@@ -278,6 +330,18 @@ function CitiesTab() {
       <CrudShell
         addLabel={tr('+ مدينة جديدة', '+ New City')}
         list={list}
+        items={filtered}
+        filters={<>
+          <SearchBox value={q} onChange={setQ} placeholder={tr('بحث بالاسم أو الكود…', 'Search by name or code…')} />
+          <Field label={tr('سعر التوصيل', 'Delivery Fee')}>
+            <Select name="f_price" value={fPrice} onChange={(e) => setFPrice(e.target.value)} options={[
+              { value: '', label: tr('الكل', 'All') },
+              { value: 'with', label: tr('لديها سعر توصيل', 'Has delivery fee') },
+              { value: 'without', label: tr('بدون سعر توصيل', 'No delivery fee') },
+            ]} />
+          </Field>
+          <ClearFilters onClear={() => { setQ(''); setFPrice(''); }} />
+        </>}
         notice={notice}
         actionError={actionError}
         onAdd={() => setForm({})}
@@ -331,6 +395,11 @@ function DistrictsTab() {
   const [form, setForm] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [q, setQ] = useState('');
+  const [fPrice, setFPrice] = useState('');
+  const filtered = pageOf(list.data).items.filter((d) =>
+    matches(q, d.name_ar, d.name_en, d.code, locName(cities.byId.get(d.city_id), ''))
+    && (!fPrice || (fPrice === 'with' ? d.delivery_price != null : d.delivery_price == null)));
 
   const remove = async (d) => {
     if (!window.confirm(tr(`حذف مديرية «${d.name_ar}»؟`, `Delete district "${locName(d)}"?`))) return;
@@ -357,6 +426,18 @@ function DistrictsTab() {
       <CrudShell
         addLabel={tr('+ مديرية جديدة', '+ New District')}
         list={list}
+        items={filtered}
+        filters={<>
+          <SearchBox value={q} onChange={setQ} placeholder={tr('بحث بالاسم أو الكود…', 'Search by name or code…')} />
+          <Field label={tr('سعر التوصيل', 'Delivery Fee')}>
+            <Select name="f_price" value={fPrice} onChange={(e) => setFPrice(e.target.value)} options={[
+              { value: '', label: tr('الكل', 'All') },
+              { value: 'with', label: tr('لديها سعر توصيل', 'Has delivery fee') },
+              { value: 'without', label: tr('بدون سعر توصيل', 'No delivery fee') },
+            ]} />
+          </Field>
+          <ClearFilters onClear={() => { setQ(''); setFPrice(''); setCityId(''); }} />
+        </>}
         notice={notice}
         actionError={actionError}
         onAdd={() => setForm({})}
@@ -444,6 +525,13 @@ function PricesTab() {
   const { lang, tr, locName } = useLang();
   const list = useFetch(() => locationsApi.prices(1, 100));
   const cities = useCities();
+  const [q, setQ] = useState('');
+  const [fSource, setFSource] = useState('');
+  const [fDest, setFDest] = useState('');
+  const filtered = pageOf(list.data).items.filter((p) =>
+    matches(q, locName(cities.byId.get(p.source_city_id), ''), locName(cities.byId.get(p.destination_city_id), ''), p.price_per_kg)
+    && (!fSource || p.source_city_id === Number(fSource))
+    && (!fDest || p.destination_city_id === Number(fDest)));
   const [form, setForm] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
@@ -463,6 +551,17 @@ function PricesTab() {
       <CrudShell
         addLabel={tr('+ سعر شحن جديد', '+ New Rate')}
         list={list}
+        items={filtered}
+        filters={<>
+          <SearchBox value={q} onChange={setQ} placeholder={tr('بحث بمدينة المصدر أو الوجهة…', 'Search by origin or destination city…')} />
+          <Field label={tr('من مدينة', 'From City')}>
+            <Select name="f_source" value={fSource} onChange={(e) => setFSource(e.target.value)} options={[{ value: '', label: tr('كل المدن', 'All Cities') }, ...optionsFromList(cities.items, 'id', (c) => locName(c))]} />
+          </Field>
+          <Field label={tr('إلى مدينة', 'To City')}>
+            <Select name="f_dest" value={fDest} onChange={(e) => setFDest(e.target.value)} options={[{ value: '', label: tr('كل المدن', 'All Cities') }, ...optionsFromList(cities.items, 'id', (c) => locName(c))]} />
+          </Field>
+          <ClearFilters onClear={() => { setQ(''); setFSource(''); setFDest(''); }} />
+        </>}
         notice={notice}
         actionError={actionError}
         onAdd={() => setForm({})}
