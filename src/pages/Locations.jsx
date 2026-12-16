@@ -181,6 +181,15 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
   );
   const cityDistricts = pageOf(cityDistrictsFetch.data).items;
 
+  // Pickup delivery price comes from the district, else the city
+  // (pickup-assignment redesign). A branch may still be created when
+  // neither has a price — warn that the fee defaults to zero.
+  const chosenCity = cities.find((c) => c.id === Number(f.city_id));
+  const chosenDistrict = cityDistricts.find((d) => d.id === Number(f.district_id));
+  const noDeliveryPrice = Boolean(f.city_id)
+    && chosenCity?.delivery_price == null
+    && chosenDistrict?.delivery_price == null;
+
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setError(null); setErrors(null);
@@ -207,6 +216,12 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
     <Modal title={branch ? `${tr('تعديل فرع:', 'Edit Branch:')} ${branch.name}` : tr('فرع جديد', 'New Branch')} onClose={onClose} wide>
       <form onSubmit={submit}>
         <ErrorBox error={error} />
+        {noDeliveryPrice && (
+          <div className="alert info">
+            {tr('لا يوجد سعر توصيل لهذه المدينة/المديرية — سيُعتمد سعر التوصيل صفر حتى يُدخل سعر للمديرية أو المدينة.',
+              'No delivery price for this city/district — the delivery fee will default to zero until a district or city price is set.')}
+          </div>
+        )}
         <div className="form-grid">
           <Field label={tr('اسم الفرع', 'Branch Name')} name="name" errors={errors}>
             <input name="name" value={f.name} onChange={set('name')} required />
@@ -249,7 +264,7 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
 
 /* ------------------------------ Cities ------------------------------ */
 function CitiesTab() {
-  const { tr, locName } = useLang();
+  const { lang, tr, locName } = useLang();
   const list = useFetch(() => locationsApi.cities(1, 100));
   const [form, setForm] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -273,12 +288,13 @@ function CitiesTab() {
         notice={notice}
         actionError={actionError}
         onAdd={() => setForm({})}
-        columns={[tr('الاسم بالعربية', 'Arabic Name'), tr('الاسم بالإنجليزية', 'English Name'), tr('الكود (code)', 'Code')]}
+        columns={[tr('الاسم بالعربية', 'Arabic Name'), tr('الاسم بالإنجليزية', 'English Name'), tr('الكود (code)', 'Code'), tr('سعر التوصيل داخل المدينة', 'In-City Delivery Fee')]}
         renderRow={(c) => (
           <tr key={c.id}>
             <td>{c.name_ar}</td>
             <td>{c.name_en}</td>
             <td dir="ltr" style={{ textAlign: 'right' }}>{c.code || '—'}</td>
+            <td>{c.delivery_price != null ? fmtMoney(c.delivery_price, lang) : '—'}</td>
             <td>
               <div className="btn-row">
                 <button className="btn small" onClick={() => setForm(c)}>{tr('تعديل', 'Edit')}</button>
@@ -295,10 +311,11 @@ function CitiesTab() {
             { name: 'name_ar', label: tr('الاسم بالعربية', 'Arabic Name'), value: form.name_ar || '' },
             { name: 'name_en', label: tr('الاسم بالإنجليزية', 'English Name'), value: form.name_en || '' },
             { name: 'code', label: tr('الكود (code) — أحرف إنجليزية صغيرة وشرطة سفلية، مثال: sanaa', 'Code — lowercase English + underscores, e.g. sanaa'), value: form.code || '', optional: true },
+            { name: 'delivery_price', label: tr('سعر التوصيل داخل المدينة (اختياري — يُستخدم عند غياب سعر المديرية)', 'In-City Delivery Fee (optional — used when the district has no price)'), value: form.delivery_price ?? '', optional: true, type: 'number' },
           ]}
           onClose={() => setForm(null)}
           onSubmit={async (body) => {
-            const payload = { ...body, code: body.code?.trim() || null };
+            const payload = { ...body, code: body.code?.trim() || null, delivery_price: body.delivery_price === '' || body.delivery_price == null ? null : Number(body.delivery_price) };
             if (form.id) await locationsApi.updateCity(form.id, payload);
             else await locationsApi.createCity(payload);
             setForm(null); setNotice(tr('تم حفظ المدينة', 'City saved')); list.reload();
@@ -311,7 +328,7 @@ function CitiesTab() {
 
 /* ------------------------------ Districts ------------------------------ */
 function DistrictsTab() {
-  const { tr, locName } = useLang();
+  const { lang, tr, locName } = useLang();
   const cities = useCities();
   const [cityId, setCityId] = useState('');
   const list = useFetch(
@@ -350,13 +367,14 @@ function DistrictsTab() {
         notice={notice}
         actionError={actionError}
         onAdd={() => setForm({})}
-        columns={[tr('المديرية', 'District (AR)'), tr('الاسم بالإنجليزية', 'English Name'), tr('الكود (code)', 'Code'), tr('المدينة', 'City')]}
+        columns={[tr('المديرية', 'District (AR)'), tr('الاسم بالإنجليزية', 'English Name'), tr('الكود (code)', 'Code'), tr('المدينة', 'City'), tr('سعر التوصيل', 'Delivery Fee')]}
         renderRow={(d) => (
           <tr key={d.id}>
             <td>{d.name_ar}</td>
             <td>{d.name_en || '—'}</td>
             <td dir="ltr" style={{ textAlign: 'right' }}>{d.code || '—'}</td>
             <td>{locName(cities.byId.get(d.city_id), `#${d.city_id}`)}</td>
+            <td>{d.delivery_price != null ? fmtMoney(d.delivery_price, lang) : '—'}</td>
             <td>
               <div className="btn-row">
                 <button className="btn small" onClick={() => setForm(d)}>{tr('تعديل', 'Edit')}</button>
@@ -380,7 +398,7 @@ function DistrictsTab() {
 
 function DistrictForm({ district, cities, onClose, onDone }) {
   const { tr, locName } = useLang();
-  const [f, setF] = useState({ city_id: district?.city_id || '', name_ar: district?.name_ar || '', name_en: district?.name_en || '', code: district?.code || '' });
+  const [f, setF] = useState({ city_id: district?.city_id || '', name_ar: district?.name_ar || '', name_en: district?.name_en || '', code: district?.code || '', delivery_price: district?.delivery_price ?? '' });
   const [errors, setErrors] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -389,7 +407,7 @@ function DistrictForm({ district, cities, onClose, onDone }) {
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setError(null); setErrors(null);
-    const body = { city_id: Number(f.city_id), name_ar: f.name_ar, name_en: f.name_en || null, code: f.code?.trim() || null };
+    const body = { city_id: Number(f.city_id), name_ar: f.name_ar, name_en: f.name_en || null, code: f.code?.trim() || null, delivery_price: f.delivery_price === '' ? null : Number(f.delivery_price) };
     try {
       if (district) await locationsApi.updateDistrict(district.id, body);
       else await locationsApi.createDistrict(body);
@@ -413,6 +431,9 @@ function DistrictForm({ district, cities, onClose, onDone }) {
         </Field>
         <Field label={tr('الكود (code) — أحرف إنجليزية صغيرة وشرطة سفلية، مثال: al_sabain', 'Code — lowercase English + underscores, e.g. al_sabain')} name="code" errors={errors}>
           <input name="code" value={f.code} onChange={set('code')} dir="ltr" style={{ textAlign: 'left' }} />
+        </Field>
+        <Field label={tr('سعر التوصيل داخل المدينة (اختياري — إن غاب اعتُمد سعر المدينة)', 'In-City Delivery Fee (optional — falls back to the city price)')} name="delivery_price" errors={errors}>
+          <input name="delivery_price" type="number" min="0" step="any" value={f.delivery_price} onChange={set('delivery_price')} />
         </Field>
         <div className="btn-row">
           <button className="btn primary" disabled={busy}>
@@ -556,7 +577,7 @@ function SimpleForm({ title, fields, onClose, onSubmit }) {
         <ErrorBox error={error} />
         {fields.map((f) => (
           <Field key={f.name} label={f.label} name={f.name} errors={errors}>
-            <input name={f.name} value={values[f.name]} onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))} required={!f.optional} dir={f.name === 'code' ? 'ltr' : undefined} style={f.name === 'code' ? { textAlign: 'left' } : undefined} />
+            <input name={f.name} type={f.type || 'text'} min={f.type === 'number' ? '0' : undefined} step={f.type === 'number' ? 'any' : undefined} value={values[f.name]} onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))} required={!f.optional} dir={f.name === 'code' ? 'ltr' : undefined} style={f.name === 'code' ? { textAlign: 'left' } : undefined} />
           </Field>
         ))}
         <div className="btn-row">
