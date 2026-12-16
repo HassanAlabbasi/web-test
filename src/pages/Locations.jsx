@@ -121,7 +121,6 @@ function BranchesTab() {
           tr('الحالة', 'Status'),
           tr('المدينة', 'City'),
           tr('المديرية', 'District'),
-          tr('سعر التوصيل', 'Delivery Fee'),
           tr('المدير', 'Manager'),
           tr('العنوان', 'Address'),
         ]}
@@ -131,7 +130,6 @@ function BranchesTab() {
             <td><span className={`badge ${statusBadgeClass(b.status)}`}>{label(BRANCH_STATUSES, b.status, lang)}</span></td>
             <td>{locName(cities.byId.get(b.city_id), `#${b.city_id}`)}</td>
             <td>{b.district_id ? locName(districtById.get(b.district_id), `#${b.district_id}`) : '—'}</td>
-            <td>{b.delivery_price != null ? fmtMoney(b.delivery_price, lang) : '—'}</td>
             <td>{b.manager_employee_id ? empName(b.manager_employee_id) : '—'}</td>
             <td>{b.address_details || '—'}</td>
             <td>
@@ -162,7 +160,6 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
   const [f, setF] = useState({
     name: branch?.name || '',
     status: branch?.status || 'active',
-    delivery_price: branch?.delivery_price ?? '',
     address_details: branch?.address_details || '',
     latitude: branch?.latitude ?? '',
     longitude: branch?.longitude ?? '',
@@ -197,7 +194,6 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
       name: f.name,
       status: f.status,
       city_id: Number(f.city_id),
-      delivery_price: f.delivery_price === '' ? null : Number(f.delivery_price),
       address_details: f.address_details || null,
       latitude: f.latitude === '' ? null : Number(f.latitude),
       longitude: f.longitude === '' ? null : Number(f.longitude),
@@ -234,9 +230,6 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
           </Field>
           <Field label={tr('المديرية (اختياري)', 'District (Optional)')} name="district_id" errors={errors}>
             <Select name="district_id" value={f.district_id} onChange={set('district_id')} placeholder={tr('بدون مديرية محددة', 'No specific district')} options={optionsFromList(cityDistricts, 'id', (d) => locName(d))} />
-          </Field>
-          <Field label={tr('سعر التوصيل داخل المدينة', 'In-City Delivery Fee')} name="delivery_price" errors={errors}>
-            <input name="delivery_price" type="number" min="0" step="any" value={f.delivery_price} onChange={set('delivery_price')} />
           </Field>
           <Field label={tr('مدير الفرع (موظف)', 'Branch Manager (Employee)')} name="manager_employee_id" errors={errors}>
             <Select name="manager_employee_id" value={f.manager_employee_id} onChange={set('manager_employee_id')} placeholder={tr('بدون مدير', 'No manager')} options={optionsFromList(employees, 'id', (emp) => empName(emp.id))} />
