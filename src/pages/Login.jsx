@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { Field } from '../components/ui';
 import { PasswordInput } from '../components/fields';
 import { useLang } from '../i18n/LanguageContext';
-import { loginErrorPresentation } from '../utils/apiErrors';
+import { ForgotPasswordForm } from '../components/PasswordFlows';
 
 export default function Login() {
   const { login } = useAuth();
@@ -14,6 +14,7 @@ export default function Login() {
   const [error, setError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -24,11 +25,8 @@ export default function Login() {
       await login(phone, password);
       window.location.hash = '#/dashboard';
     } catch (err) {
-      // Arabic UI never shows raw English errors; wrong phone/password
-      // is one generic message, suspended accounts say so (apiErrors).
-      const presentation = loginErrorPresentation(err, lang, t('login.errorFallback'));
-      setFieldErrors(presentation.fieldErrors);
-      setError(presentation.message);
+      setFieldErrors(err.errors || null);
+      setError(err.message || t('login.errorFallback'));
     } finally {
       setBusy(false);
     }
@@ -57,6 +55,7 @@ export default function Login() {
           </div>
         </div>
 
+        {forgot ? <ForgotPasswordForm onBack={() => setForgot(false)} /> : (
         <form className="fy-card" onSubmit={submit}>
           {error && <div className="alert error">{error}</div>}
           <Field label={t('login.phoneLabel')} name="phone" errors={fieldErrors}>
@@ -87,10 +86,14 @@ export default function Login() {
           >
             {busy ? t('login.submitting') : t('login.submit')}
           </button>
+          <button type="button" className="btn w-100 mt-2" onClick={() => setForgot(true)}>
+            نسيت كلمة المرور؟
+          </button>
           <p className="fy-text-secondary mt-3 mb-0" style={{ fontSize: '0.78rem', lineHeight: 1.6 }}>
             {t('login.adminOnlyNote')}
           </p>
         </form>
+        )}
       </div>
     </div>
   );
