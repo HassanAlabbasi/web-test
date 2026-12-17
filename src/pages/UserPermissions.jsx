@@ -140,7 +140,7 @@ export function PermissionsModal({ title, subtitle, fetchOverrides, saveOverride
                   const eff = effective(p.code);
                   return (
                   <tr key={p.code}>
-                    <td>{permLabel(p, lang)} <span dir="ltr" style={{ opacity: 0.55, fontSize: 12 }}>{p.code}</span></td>
+                    <td>{permLabel(p, lang)}</td>
                     <td>{defaultSet ? (defaultSet.has(p.code) ? tr('ممنوحة', 'Granted') : tr('ممنوعة', 'Denied')) : tr('حسب الدور', 'By Role')}</td>
                     <td>
                       {eff === null
@@ -186,8 +186,8 @@ export function UserPermissionsModal({ user, onClose, onDone }) {
     <PermissionsModal
       title={`${tr('صلاحيات:', 'Permissions:')} ${user.full_name} — ${label(ROLES, user.role, lang)}`}
       subtitle={tr(
-        'لكل صلاحية ثلاث حالات: افتراضي للدور، أو منح صريح لهذا الموظف، أو منع صريح. تُفرض الصلاحيات في النظام نفسه لا في الواجهة فقط.',
-        'Each permission is three-state: role default, explicit grant, or explicit deny for this employee. Enforced server-side.',
+        'لكل صلاحية ثلاث حالات: افتراضي للدور، أو منح صريح لهذا الموظف، أو منع صريح.',
+        'Each permission is three-state: role default, explicit grant, or explicit deny for this employee.',
       )}
       fetchOverrides={() => permissionsApi.forUser(user.id)}
       saveOverrides={(state) => permissionsApi.saveForUser(user.id, state)}

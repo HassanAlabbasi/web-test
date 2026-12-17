@@ -226,8 +226,8 @@ function WorkingDaysTab() {
         <div className="card">
           <div className="page-sub" style={{ marginBottom: 12 }}>
             {tr(
-              'الأسبوع الافتراضي: السبت–الخميس مفتوح 08:00–16:00، والجمعة مغلقة. أي يوم بلا صف محفوظ يظهر بهذه القيم الافتراضية.',
-              'Default week: Saturday–Thursday open 08:00–16:00, Friday closed. Days without a saved record display these defaults.',
+              'الأسبوع الافتراضي: السبت–الخميس مفتوح 08:00–16:00، والجمعة مغلقة.',
+              'Default week: Saturday–Thursday open 08:00–16:00, Friday closed.',
             )}
           </div>
           <div className="table-wrap">

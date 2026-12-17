@@ -56,7 +56,7 @@ export default function ParcelTypes() {
                 <tr>
                   <th>{tr('الاسم بالعربية', 'Arabic Name')}</th>
                   <th>{tr('الاسم بالإنجليزية', 'English Name')}</th>
-                  <th>{tr('الكود (code)', 'Code')}</th>
+                  <th>{tr('الكود', 'Code')}</th>
                   <th>{tr('إجراءات', 'Actions')}</th>
                 </tr>
               </thead>
@@ -143,7 +143,7 @@ function ParcelTypeForm({ type, onClose, onDone }) {
         <Field label={tr('الاسم بالإنجليزية (اختياري)', 'English Name (Optional)')} name="name_en" errors={errors}>
           <input name="name_en" value={f.name_en} onChange={set('name_en')} dir="ltr" style={{ textAlign: 'left' }} />
         </Field>
-        <Field label={tr('الكود (code) — أحرف إنجليزية صغيرة وشرطة سفلية، مثال: documents', 'Code — lowercase English + underscores, e.g. documents')} name="code" errors={errors}>
+        <Field label={tr('الكود — أحرف إنجليزية صغيرة وشرطة سفلية، مثال: documents', 'Code — lowercase English + underscores, e.g. documents')} name="code" errors={errors}>
           <input name="code" value={f.code} onChange={set('code')} dir="ltr" style={{ textAlign: 'left' }} />
         </Field>
         <div className="btn-row">
