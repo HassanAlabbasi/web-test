@@ -17,6 +17,7 @@ export function AuthProvider({ children }) {
     if (!STAFF_ROLES.includes(data.user?.role)) {
       // Do not persist tokens for roles this console is not built for.
       const err = new Error('هذا الحساب ليس حساب مدير نظام. هذه اللوحة مخصصة لمدير النظام فقط؛ لبقية الأدوار تطبيقات ووحدات تحكم خاصة بها.');
+      err.messageEn = 'This account is not a system administrator account. This console is for system administrators only; other roles have their own apps and consoles.';
       err.code = 'ROLE_NOT_ALLOWED';
       throw err;
     }
