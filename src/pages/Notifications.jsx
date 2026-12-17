@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Check, CheckCheck, RefreshCw } from 'lucide-react';
 import { useFetch, pageOf } from '../hooks/useFetch';
 import { notificationsApi } from '../api/endpoints';
 import { Empty, ErrorBox, Pagination, Spinner } from '../components/ui';
@@ -42,11 +43,15 @@ export default function Notifications() {
       {notice && <div className="alert ok">{notice}</div>}
       <ErrorBox error={actionError} />
       <div className="toolbar">
-        <button className="btn teal" onClick={markAll} disabled={unread === 0}>
+        <button className="btn teal with-icon" onClick={markAll} disabled={unread === 0}>
+          <CheckCheck size={16} aria-hidden="true" />
           {tr('تعليم الكل كمقروء', 'Mark All Read')}
         </button>
-        <button className="btn" onClick={() => list.reload()}>
-          {tr('تحديث', 'Refresh')}
+        <button
+          className="btn icon-only" onClick={() => list.reload()}
+          title={tr('تحديث', 'Refresh')} aria-label={tr('تحديث', 'Refresh')}
+        >
+          <RefreshCw size={16} aria-hidden="true" />
         </button>
       </div>
 
@@ -66,8 +71,11 @@ export default function Notifications() {
             </div>
           </div>
           {!n.is_read && (
-            <button className="btn small" onClick={() => markRead(n)}>
-              {tr('تعليم كمقروء', 'Mark Read')}
+            <button
+              className="btn small icon-only" onClick={() => markRead(n)}
+              title={tr('تعليم كمقروء', 'Mark Read')} aria-label={tr('تعليم كمقروء', 'Mark Read')}
+            >
+              <Check size={16} aria-hidden="true" />
             </button>
           )}
         </div>
