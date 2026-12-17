@@ -32,6 +32,7 @@ export const usersApi = {
 export const employeesApi = {
   list: (page = 1, perPage = 100) => api(`/employees${qs({ page, per_page: perPage })}`),
   create: (body) => api('/employees', { method: 'POST', body }),
+  createWithAccount: (form) => api('/admin/employees/with-account', { method: 'POST', form }),
   update: (id, body) => api(`/employees/${id}`, { method: 'PATCH', body }),
   remove: (id) => api(`/employees/${id}`, { method: 'DELETE' }),
 };

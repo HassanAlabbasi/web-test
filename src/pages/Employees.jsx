@@ -3,7 +3,8 @@ import { useFetch, pageOf } from '../hooks/useFetch';
 import { employeesApi, fetchAllDistricts, jobsApi, locationsApi, usersApi } from '../api/endpoints';
 import { UserPermissionsModal } from './UserPermissions';
 import { EditUserModal, UserDetailModal } from './Users';
-import { USER_STATUSES, label, statusBadgeClass } from '../utils/labels';
+import { GENDERS, IDENTITY_TYPES, USER_STATUSES, label, statusBadgeClass } from '../utils/labels';
+import { DatePicker, IdentityUpload, PasswordInput } from '../components/fields';
 import { Empty, ErrorBox, Field, Modal, Select, Spinner, optionsFromList } from '../components/ui';
 import { useLang } from '../i18n/LanguageContext';
 
@@ -166,7 +167,7 @@ export default function Employees() {
           onDone={() => {
             setShowForm(false);
             setNotice(editing ? tr('تم تحديث الموظف', 'Employee updated') : tr('تم إنشاء ملف الموظف', 'Employee profile created'));
-            list.reload();
+            list.reload(); users.reload();
           }}
         />
       )}
@@ -175,14 +176,23 @@ export default function Employees() {
 }
 
 function EmployeeFormModal({ employee, users, branches, jobs, onClose, onDone }) {
-  const { tr } = useLang();
+  const { lang, tr } = useLang();
   const isEdit = !!employee;
+  // Two modes in one form (Ahmed, 2026-12-17): pick an existing user
+  // account, or enter a new person's data here and create the account
+  // + employee profile in one step — no trip to the Users page.
+  const [mode, setMode] = useState('existing');
   const [form, setForm] = useState({
     user_id: employee?.user_id || '',
     branch_id: employee?.branch_id || '',
     job_id: employee?.job_id || '',
     employee_number: employee?.employee_number || '',
+    full_name: '', phone: '', password: '', password_confirmation: '',
+    gender: 'male', identity_type: 'national_id', identity_number: '',
+    identity_expiry_date: '',
   });
+  const [front, setFront] = useState(null);
+  const [back, setBack] = useState(null);
   const [errors, setErrors] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -200,13 +210,27 @@ function EmployeeFormModal({ employee, users, branches, jobs, onClose, onDone })
           job_id: Number(form.job_id),
           employee_number: form.employee_number || null,
         });
-      } else {
+      } else if (mode === 'existing') {
         await employeesApi.create({
           user_id: Number(form.user_id),
           branch_id: Number(form.branch_id),
           job_id: Number(form.job_id),
           employee_number: form.employee_number || null,
         });
+      } else {
+        if (form.password !== form.password_confirmation) {
+          setErrors({ password_confirmation: [tr('تأكيد كلمة المرور غير متطابق', 'Password confirmation does not match')] });
+          setBusy(false);
+          return;
+        }
+        const fd = new FormData();
+        ['full_name', 'phone', 'password', 'gender', 'identity_type', 'identity_number',
+          'identity_expiry_date', 'branch_id', 'job_id', 'employee_number'].forEach((k) => {
+          if (form[k] !== '' && form[k] != null) fd.append(k, form[k]);
+        });
+        if (front) fd.append('identity_front_image', front);
+        if (back) fd.append('identity_back_image', back);
+        await employeesApi.createWithAccount(fd);
       }
       onDone();
     } catch (err) {
@@ -217,23 +241,24 @@ function EmployeeFormModal({ employee, users, branches, jobs, onClose, onDone })
     }
   };
 
-  const employeeUsers = users.filter((u) => u.role === 'employee' || u.role === 'branch_manager');
+  const employeeUsers = users.filter((u) => u.role === 'employee' || u.role === 'branch_manager' || u.role === 'warehouse_keeper');
 
   return (
-    <Modal title={isEdit ? tr('تعديل موظف', 'Edit Employee') : tr('موظف جديد', 'New Employee')} onClose={onClose}>
+    <Modal title={isEdit ? tr('تعديل موظف', 'Edit Employee') : tr('موظف جديد', 'New Employee')} onClose={onClose} wide>
       <form onSubmit={submit}>
         <ErrorBox error={error} />
         {!isEdit && (
-          <Field
-            label={tr('حساب المستخدم (بدور موظف أو مدير فرع)', 'User Account (Employee or Branch Manager)')}
-            name="user_id"
-            errors={errors}
-            hint={
-              employeeUsers.length === 0
-                ? tr('لا توجد حسابات بدور «موظف» أو «مدير فرع» بعد — أنشئ الحساب أولاً من صفحة المستخدمين', 'No employee or branch manager accounts yet — create one first on the Users page')
-                : undefined
-            }
-          >
+          <div className="btn-row" style={{ marginBottom: 12 }}>
+            <button type="button" className={`btn small${mode === 'existing' ? ' primary' : ''}`} onClick={() => setMode('existing')}>
+              {tr('اختيار حساب مستخدم موجود', 'Pick an existing account')}
+            </button>
+            <button type="button" className={`btn small${mode === 'new' ? ' primary' : ''}`} onClick={() => setMode('new')}>
+              {tr('إدخال بيانات مستخدم جديد', 'Enter a new user')}
+            </button>
+          </div>
+        )}
+        {!isEdit && mode === 'existing' && (
+          <Field label={tr('حساب المستخدم', 'User Account')} name="user_id" errors={errors}>
             <Select
               name="user_id"
               value={form.user_id}
@@ -242,6 +267,42 @@ function EmployeeFormModal({ employee, users, branches, jobs, onClose, onDone })
               options={optionsFromList(employeeUsers, 'id', (u) => `${u.full_name} — ${u.phone}`)}
             />
           </Field>
+        )}
+        {!isEdit && mode === 'new' && (
+          <div className="form-grid">
+            <Field label={tr('الاسم الكامل', 'Full Name')} name="full_name" errors={errors}>
+              <input name="full_name" value={form.full_name} onChange={set('full_name')} required />
+            </Field>
+            <Field label={tr('رقم الهاتف', 'Phone')} name="phone" errors={errors}>
+              <input name="phone" value={form.phone} onChange={set('phone')} required />
+            </Field>
+            <Field label={tr('كلمة المرور', 'Password')} name="password" errors={errors}>
+              <PasswordInput name="password" value={form.password} onChange={set('password')} autoComplete="new-password" required />
+            </Field>
+            <Field label={tr('تأكيد كلمة المرور', 'Confirm Password')} name="password_confirmation" errors={errors}>
+              <PasswordInput name="password_confirmation" value={form.password_confirmation} onChange={set('password_confirmation')} autoComplete="new-password" required />
+            </Field>
+            <Field label={tr('الجنس', 'Gender')} name="gender" errors={errors}>
+              <Select name="gender" value={form.gender} onChange={set('gender')}
+                options={Object.entries(GENDERS).map(([value, lbl]) => ({ value, label: label(GENDERS, value, lang) || lbl }))} />
+            </Field>
+            <Field label={tr('نوع الهوية', 'ID Type')} name="identity_type" errors={errors}>
+              <Select name="identity_type" value={form.identity_type} onChange={set('identity_type')}
+                options={Object.entries(IDENTITY_TYPES).map(([value, lbl]) => ({ value, label: label(IDENTITY_TYPES, value, lang) || lbl }))} />
+            </Field>
+            <Field label={tr('رقم الهوية', 'ID Number')} name="identity_number" errors={errors}>
+              <input name="identity_number" value={form.identity_number} onChange={set('identity_number')} required />
+            </Field>
+            <Field label={tr('تاريخ انتهاء الهوية', 'ID Expiry Date')} name="identity_expiry_date" errors={errors}>
+              <DatePicker name="identity_expiry_date" value={form.identity_expiry_date} onChange={set('identity_expiry_date')} required />
+            </Field>
+            <Field label={tr('صورة الهوية (الوجه الأمامي)', 'ID Photo (Front)')} name="identity_front_image" errors={errors}>
+              <IdentityUpload name="identity_front_image" file={front} onChange={setFront} />
+            </Field>
+            <Field label={tr('صورة الهوية (الوجه الخلفي)', 'ID Photo (Back)')} name="identity_back_image" errors={errors}>
+              <IdentityUpload name="identity_back_image" file={back} onChange={setBack} />
+            </Field>
+          </div>
         )}
         <Field label={tr('الفرع', 'Branch')} name="branch_id" errors={errors}>
           <Select
@@ -252,16 +313,7 @@ function EmployeeFormModal({ employee, users, branches, jobs, onClose, onDone })
             options={optionsFromList(branches, 'id', (b) => b.name)}
           />
         </Field>
-        <Field
-          label={tr('الوظيفة', 'Job Title')}
-          name="job_id"
-          errors={errors}
-          hint={
-            jobs.length === 0
-              ? tr('لا توجد وظائف بعد — أضف وظيفة أولاً من صفحة الوظائف', 'No job titles yet — add one first on the Jobs page')
-              : undefined
-          }
-        >
+        <Field label={tr('الوظيفة', 'Job Title')} name="job_id" errors={errors}>
           <Select
             name="job_id"
             value={form.job_id}
