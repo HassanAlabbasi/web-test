@@ -3,6 +3,7 @@ import { useFetch, pageOf } from '../hooks/useFetch';
 import { customersApi, fetchAllDistricts, locationsApi, usersApi } from '../api/endpoints';
 import { imageUrl } from '../api/client';
 import { Empty, ErrorBox, Field, Modal, Pagination, Select, Spinner, optionsFrom, optionsFromList } from '../components/ui';
+import { DatePicker, IdentityUpload, PasswordInput } from '../components/fields';
 import { useLang } from '../i18n/LanguageContext';
 import { GENDERS, IDENTITY_TYPES, ROLES, USER_STATUSES, fmtDate, fmtDateTime, label, statusBadgeClass } from '../utils/labels';
 import { RoleDefaultsSection, UserPermissionsModal } from './UserPermissions';
@@ -359,6 +360,13 @@ function CreateUserModal({ cities, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!front || !back) {
+      setErrors({
+        ...(!front ? { identity_front_image: [tr('صورة الهوية الأمامية مطلوبة', 'Front identity image is required')] } : {}),
+        ...(!back ? { identity_back_image: [tr('صورة الهوية الخلفية مطلوبة', 'Back identity image is required')] } : {}),
+      });
+      return;
+    }
     if (form.password !== form.password_confirmation) {
       setErrors({ password_confirmation: [tr('تأكيد كلمة المرور غير متطابق', 'Password confirmation does not match')] });
       return;
@@ -401,8 +409,8 @@ function CreateUserModal({ cities, onClose, onDone }) {
           </Field>
           <Field label={tr('الاسم الكامل', 'Full Name')} name="full_name" errors={errors}><input name="full_name" value={form.full_name} onChange={set('full_name')} required /></Field>
           <Field label={tr('رقم الهاتف', 'Phone Number')} name="phone" errors={errors}><input name="phone" value={form.phone} onChange={set('phone')} required /></Field>
-          <Field label={tr('كلمة المرور', 'Password')} name="password" errors={errors}><input name="password" type="password" value={form.password} onChange={set('password')} required /></Field>
-          <Field label={tr('تأكيد كلمة المرور', 'Confirm Password')} name="password_confirmation" errors={errors}><input name="password_confirmation" type="password" value={form.password_confirmation} onChange={set('password_confirmation')} required /></Field>
+          <Field label={tr('كلمة المرور', 'Password')} name="password" errors={errors}><PasswordInput name="password" value={form.password} onChange={set('password')} autoComplete="new-password" required /></Field>
+          <Field label={tr('تأكيد كلمة المرور', 'Confirm Password')} name="password_confirmation" errors={errors}><PasswordInput name="password_confirmation" value={form.password_confirmation} onChange={set('password_confirmation')} autoComplete="new-password" required /></Field>
           <Field label={tr('الحالة', 'Status')} name="status" errors={errors}>
             <Select name="status" value={form.status} onChange={set('status')} options={optionsFrom(USER_STATUSES, lang)} />
           </Field>
@@ -413,12 +421,12 @@ function CreateUserModal({ cities, onClose, onDone }) {
             <Select name="identity_type" value={form.identity_type} onChange={set('identity_type')} options={optionsFrom(IDENTITY_TYPES, lang)} />
           </Field>
           <Field label={tr('رقم الهوية', 'ID Number')} name="identity_number" errors={errors}><input name="identity_number" value={form.identity_number} onChange={set('identity_number')} required /></Field>
-          <Field label={tr('تاريخ انتهاء الهوية', 'ID Expiry Date')} name="identity_expiry_date" errors={errors}><input name="identity_expiry_date" type="date" value={form.identity_expiry_date} onChange={set('identity_expiry_date')} required /></Field>
+          <Field label={tr('تاريخ انتهاء الهوية', 'ID Expiry Date')} name="identity_expiry_date" errors={errors}><DatePicker name="identity_expiry_date" value={form.identity_expiry_date} onChange={set('identity_expiry_date')} required /></Field>
           <Field label={tr('صورة الهوية (الوجه الأمامي)', 'ID Image (Front)')} name="identity_front_image" errors={errors}>
-            <input name="identity_front_image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setFront(e.target.files[0] || null)} required />
+            <IdentityUpload name="identity_front_image" file={front} onChange={setFront} />
           </Field>
           <Field label={tr('صورة الهوية (الوجه الخلفي)', 'ID Image (Back)')} name="identity_back_image" errors={errors}>
-            <input name="identity_back_image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setBack(e.target.files[0] || null)} required />
+            <IdentityUpload name="identity_back_image" file={back} onChange={setBack} />
           </Field>
           {form.role === 'customer' && (
             <AddressFields address={address} setAddress={setAddress} cities={cities} errors={errors} />
@@ -502,18 +510,18 @@ function EditUserModal({ user, cities, onClose, onDone }) {
           <Field label={tr('الاسم الكامل', 'Full Name')} name="full_name" errors={errors}><input name="full_name" value={form.full_name} onChange={set('full_name')} /></Field>
           <Field label={tr('رقم الهاتف', 'Phone Number')} name="phone" errors={errors}><input name="phone" value={form.phone} onChange={set('phone')} /></Field>
           <Field label={tr('كلمة مرور جديدة (اختياري)', 'New Password (Optional)')} name="password" errors={errors}>
-            <input name="password" type="password" value={form.password} onChange={set('password')} placeholder={tr('اتركها فارغة للإبقاء على الحالية', 'Leave blank to keep current password')} />
+            <PasswordInput name="password" value={form.password} onChange={set('password')} autoComplete="new-password" placeholder={tr('اتركها فارغة للإبقاء على الحالية', 'Leave blank to keep current password')} />
           </Field>
           <Field label={tr('الحالة', 'Status')} name="status" errors={errors}><Select name="status" value={form.status} onChange={set('status')} options={optionsFrom(USER_STATUSES, lang)} /></Field>
           <Field label={tr('الجنس', 'Gender')} name="gender" errors={errors}><Select name="gender" value={form.gender} onChange={set('gender')} options={optionsFrom(GENDERS, lang)} /></Field>
           <Field label={tr('نوع الهوية', 'ID Type')} name="identity_type" errors={errors}><Select name="identity_type" value={form.identity_type} onChange={set('identity_type')} options={optionsFrom(IDENTITY_TYPES, lang)} /></Field>
           <Field label={tr('رقم الهوية', 'ID Number')} name="identity_number" errors={errors}><input name="identity_number" value={form.identity_number} onChange={set('identity_number')} /></Field>
-          <Field label={tr('تاريخ انتهاء الهوية', 'ID Expiry Date')} name="identity_expiry_date" errors={errors}><input name="identity_expiry_date" type="date" value={form.identity_expiry_date} onChange={set('identity_expiry_date')} /></Field>
+          <Field label={tr('تاريخ انتهاء الهوية', 'ID Expiry Date')} name="identity_expiry_date" errors={errors}><DatePicker name="identity_expiry_date" value={form.identity_expiry_date} onChange={set('identity_expiry_date')} /></Field>
           <Field label={tr('صورة الهوية الأمامية (اختياري — لاستبدال الحالية)', 'ID Front Image (Optional — replaces current)')} name="identity_front_image" errors={errors}>
-            <input name="identity_front_image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setFront(e.target.files[0] || null)} />
+            <IdentityUpload name="identity_front_image" file={front} onChange={setFront} existingUrl={imageUrl(user.identity_front_image)} />
           </Field>
           <Field label={tr('صورة الهوية الخلفية (اختياري — لاستبدال الحالية)', 'ID Back Image (Optional — replaces current)')} name="identity_back_image" errors={errors}>
-            <input name="identity_back_image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setBack(e.target.files[0] || null)} />
+            <IdentityUpload name="identity_back_image" file={back} onChange={setBack} existingUrl={imageUrl(user.identity_back_image)} />
           </Field>
           {form.role === 'customer' && (
             <AddressFields address={address} setAddress={setAddress} cities={cities} errors={errors} />
