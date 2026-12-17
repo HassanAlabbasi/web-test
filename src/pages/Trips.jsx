@@ -249,7 +249,7 @@ export function TripDetail({ tripId }) {
       {notice && <div className="alert ok">{notice}</div>}
       {departOtp && (
         <div className="alert info">
-          {tr('رمز الرحلة (OTP):', 'Trip OTP Code:')}{' '}
+          {tr('رمز الرحلة:', 'Trip Code:')}{' '}
           <strong dir="ltr" style={{ fontSize: 18 }}>{departOtp}</strong> —{' '}
           {tr(
             'أعطِ هذا الرمز للسائق؛ يُظهره السائق نفسه عند تسليم الشحنات في فرع المصدر وعند الاستلام في فرع الوجهة.',
@@ -311,8 +311,8 @@ export function TripDetail({ tripId }) {
             </div>
             <div className="page-sub" style={{ marginTop: 8, marginBottom: 0 }}>
               {tr(
-                'المغادرة والوصول ينفذهما السائق أو موظف الفرع المعني؛ إن رفض الخادم الإجراء من حساب المدير فستظهر رسالته هنا.',
-                'Departure and arrival are executed by the driver or assigned branch staff; if the server rejects the action from an admin session, the message appears here.',
+                'المغادرة والوصول ينفذهما السائق أو موظف الفرع المعني.',
+                'Departure and arrival are handled by the driver or the assigned branch staff.',
               )}
             </div>
           </div>
@@ -472,8 +472,8 @@ function ShipmentPicker({ trip, value, onChange, errors }) {
       )}
       <div className="page-sub" style={{ marginBottom: 0 }}>
         {tr(
-          'الشحنات الموجودة في فرع المصدر تظهر أولاً، وبقية الشحنات بعدها — يتحقق الخادم من أهلية الشحنة عند الإضافة.',
-          'Shipments at the source branch appear first, then the rest — the server validates eligibility on assign.',
+          'الشحنات الموجودة في فرع المصدر تظهر أولاً، وبقية الشحنات بعدها.',
+          'Shipments at the source branch appear first, then the rest.',
         )}
       </div>
     </div>
@@ -505,11 +505,11 @@ function ArriveOtpModal({ trip, onClose, onDone }) {
         <ErrorBox error={error} />
         <div className="page-sub">
           {tr(
-            'أدخل رمز الرحلة (OTP) المكوّن من 6 أرقام الذي يُظهره السائق عند الاستلام في فرع الوجهة. رمز خاطئ أو مفقود يرفضه الخادم برسالة خطأ.',
-            'Enter the 6-digit trip OTP presented by the driver at destination receipt. Invalid or missing codes are rejected by the server.',
+            'أدخل رمز الرحلة المكوّن من 6 أرقام الذي يُظهره السائق عند الاستلام في فرع الوجهة.',
+            'Enter the 6-digit trip code presented by the driver at destination receipt.',
           )}
         </div>
-        <Field label={tr('رمز الرحلة (OTP)', 'Trip OTP Code')} name="code" errors={errors}>
+        <Field label={tr('رمز الرحلة', 'Trip Code')} name="code" errors={errors}>
           <input
             name="code"
             value={code}

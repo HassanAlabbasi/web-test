@@ -151,8 +151,8 @@ function BranchesTab() {
 
   const remove = async (b) => {
     if (!window.confirm(tr(
-      `حذف الفرع «${b.name}»؟ قد يرفض الخادم الحذف إذا كان الفرع مرتبطاً ببيانات أخرى.`,
-      `Delete branch "${b.name}"? The server may reject deletion if linked to other records.`,
+      `حذف الفرع «${b.name}»؟ قد لا يمكن حذفه إذا كان مرتبطاً ببيانات أخرى.`,
+      `Delete branch "${b.name}"? It may not be deletable if linked to other records.`,
     ))) return;
     setActionError(null);
     try {
@@ -483,7 +483,7 @@ function CitiesTab() {
         notice={notice}
         actionError={actionError}
         onAdd={() => setForm({})}
-        columns={[tr('الاسم بالعربية', 'Arabic Name'), tr('الاسم بالإنجليزية', 'English Name'), tr('الكود (code)', 'Code'), tr('سعر التوصيل داخل المدينة', 'In-City Delivery Fee')]}
+        columns={[tr('الاسم بالعربية', 'Arabic Name'), tr('الاسم بالإنجليزية', 'English Name'), tr('الكود', 'Code'), tr('سعر التوصيل داخل المدينة', 'In-City Delivery Fee')]}
         renderRow={(c) => (
           <tr key={c.id}>
             <td>{c.name_ar}</td>
@@ -505,7 +505,7 @@ function CitiesTab() {
           fields={[
             { name: 'name_ar', label: tr('الاسم بالعربية', 'Arabic Name'), value: form.name_ar || '' },
             { name: 'name_en', label: tr('الاسم بالإنجليزية', 'English Name'), value: form.name_en || '' },
-            { name: 'code', label: tr('الكود (code) — أحرف إنجليزية صغيرة وشرطة سفلية، مثال: sanaa', 'Code — lowercase English + underscores, e.g. sanaa'), value: form.code || '', optional: true },
+            { name: 'code', label: tr('الكود — أحرف إنجليزية صغيرة وشرطة سفلية، مثال: sanaa', 'Code — lowercase English + underscores, e.g. sanaa'), value: form.code || '', optional: true },
             { name: 'delivery_price', label: tr('سعر التوصيل داخل المدينة (اختياري — يُستخدم عند غياب سعر المديرية)', 'In-City Delivery Fee (optional — used when the district has no price)'), value: form.delivery_price ?? '', optional: true, type: 'number' },
           ]}
           onClose={() => setForm(null)}
@@ -579,7 +579,7 @@ function DistrictsTab() {
         notice={notice}
         actionError={actionError}
         onAdd={() => setForm({})}
-        columns={[tr('المديرية', 'District (AR)'), tr('الاسم بالإنجليزية', 'English Name'), tr('الكود (code)', 'Code'), tr('المدينة', 'City'), tr('سعر التوصيل', 'Delivery Fee')]}
+        columns={[tr('المديرية', 'District (AR)'), tr('الاسم بالإنجليزية', 'English Name'), tr('الكود', 'Code'), tr('المدينة', 'City'), tr('سعر التوصيل', 'Delivery Fee')]}
         renderRow={(d) => (
           <tr key={d.id}>
             <td>{d.name_ar}</td>
@@ -641,7 +641,7 @@ function DistrictForm({ district, cities, onClose, onDone }) {
         <Field label={tr('اسم المديرية بالإنجليزية (اختياري)', 'District Name (English, Optional)')} name="name_en" errors={errors}>
           <input name="name_en" value={f.name_en} onChange={set('name_en')} />
         </Field>
-        <Field label={tr('الكود (code) — أحرف إنجليزية صغيرة وشرطة سفلية، مثال: al_sabain', 'Code — lowercase English + underscores, e.g. al_sabain')} name="code" errors={errors}>
+        <Field label={tr('الكود — أحرف إنجليزية صغيرة وشرطة سفلية، مثال: al_sabain', 'Code — lowercase English + underscores, e.g. al_sabain')} name="code" errors={errors}>
           <input name="code" value={f.code} onChange={set('code')} dir="ltr" style={{ textAlign: 'left' }} />
         </Field>
         <Field label={tr('سعر التوصيل داخل المديرية (اختياري — إن غاب اعتُمد سعر المدينة)', 'In-District Delivery Fee (optional — falls back to the city price)')} name="delivery_price" errors={errors}>

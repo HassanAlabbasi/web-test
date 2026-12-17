@@ -325,8 +325,8 @@ function AddressFields({ address, setAddress, cities, errors }) {
       </h3>
       <div className="page-sub" style={{ gridColumn: '1 / -1' }}>
         {tr(
-          'تُحفظ هذه الحقول في ملف العميل (وليس في حساب المستخدم) — وتظهر في تفاصيل المستخدم بعد الحفظ.',
-          'Saved to the customer profile record (separate from user identity) and displayed in user details.',
+          'عنوان سكن العميل، ويظهر في تفاصيله بعد الحفظ.',
+          'The customer home address, shown in their details after saving.',
         )}
       </div>
       <Field label={tr('المدينة', 'City')} name="city_id" errors={errors}>
