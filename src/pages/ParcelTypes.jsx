@@ -230,7 +230,7 @@ function RequestsSection({ onNotice, onError, onApproved }) {
                     <td>{r.requested_name}</td>
                     <td>{r.description || '—'}</td>
                     <td>
-                      {r.customer_name || `${tr('عميل', 'Customer')} #${r.customer_id}`}
+                      {r.customer_name || tr('عميل غير معروف', 'Unknown Customer')}
                       {r.customer_phone && <div style={{ color: 'var(--muted)', fontSize: 12 }} dir="ltr">{r.customer_phone}</div>}
                     </td>
                     <td><span className={`badge ${statusBadgeClass(r.status)}`}>{label(PARCEL_TYPE_REQUEST_STATUSES, r.status, lang)}</span></td>
