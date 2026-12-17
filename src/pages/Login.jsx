@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Globe } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { Field } from '../components/ui';
+import { PasswordInput } from '../components/fields';
 import { useLang } from '../i18n/LanguageContext';
 
 export default function Login() {
@@ -67,12 +68,11 @@ export default function Login() {
             />
           </Field>
           <Field label={t('login.passwordLabel')} name="password" errors={fieldErrors}>
-            <input
+            <PasswordInput
               name="password"
-              type="password"
-              className="form-control shadow-none"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
               required
             />
           </Field>
