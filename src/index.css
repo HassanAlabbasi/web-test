@@ -813,6 +813,28 @@ table.tbl tr.clickable {
   border-radius: 8px;
 }
 
+/* Icon-only button (e.g. notification mark-read / refresh) */
+.btn.icon-only {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  line-height: 0;
+}
+
+.btn.small.icon-only {
+  padding: 6px;
+  align-self: center;
+  flex-shrink: 0;
+}
+
+/* Text button with a leading icon (e.g. mark all read) */
+.btn.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
