@@ -112,9 +112,6 @@ export default function Login() {
           <button type="button" className="btn w-100 mt-2" onClick={() => setForgot(true)}>
             نسيت كلمة المرور؟
           </button>
-          <p className="fy-text-secondary mt-3 mb-0" style={{ fontSize: '0.78rem', lineHeight: 1.6 }}>
-            {t('login.adminOnlyNote')}
-          </p>
         </form>
         )}
       </div>

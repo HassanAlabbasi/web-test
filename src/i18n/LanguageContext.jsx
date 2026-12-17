@@ -58,8 +58,6 @@ const TRANSLATIONS = {
       submit: 'تسجيل الدخول',
       submitting: 'جارٍ تسجيل الدخول…',
       errorFallback: 'تعذر تسجيل الدخول',
-      adminOnlyNote:
-        'هذه اللوحة مخصصة لمدير النظام فقط. حسابات العملاء والموصّلين والسائقين وموظفي الفروع تستخدم تطبيقاتها ووحدات التحكم الخاصة بها.',
     },
     dashboard: {
       title: 'لوحة المؤشرات',
@@ -160,8 +158,6 @@ const TRANSLATIONS = {
       submit: 'Sign In',
       submitting: 'Signing in…',
       errorFallback: 'Unable to sign in',
-      adminOnlyNote:
-        'This console is restricted to System Administrators only. Customers, couriers, drivers, and branch staff use their dedicated apps and consoles.',
     },
     dashboard: {
       title: 'Logistic Dashboard',
