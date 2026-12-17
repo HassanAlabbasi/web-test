@@ -5,6 +5,11 @@ export const authApi = {
   login: (phone, password) => api('/login', { method: 'POST', body: { phone, password }, auth: false }),
   logout: () => api('/logout', { method: 'POST' }),
   me: () => api('/user'),
+  forgotPassword: (phone) => api('/auth/forgot-password', { method: 'POST', body: { phone }, auth: false }),
+  resetPassword: (phone, code, password, password_confirmation) =>
+    api('/auth/reset-password', { method: 'POST', body: { phone, code, password, password_confirmation }, auth: false }),
+  changePassword: (current_password, password, password_confirmation) =>
+    api('/auth/change-password', { method: 'POST', body: { current_password, password, password_confirmation } }),
 };
 
 // ---------- admin: users / employees ----------
