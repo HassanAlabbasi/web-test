@@ -79,9 +79,9 @@ export default function Employees() {
                   const u = userById.get(emp.user_id);
                   return (
                     <tr key={emp.id}>
-                      <td>{u?.full_name || `${tr('مستخدم', 'User')} #${emp.user_id}`}</td>
+                      <td>{u?.full_name || tr('مستخدم غير معروف', 'Unknown User')}</td>
                       <td dir="ltr" style={{ textAlign: alignStart }}>{u?.phone || '—'}</td>
-                      <td>{branchById.get(emp.branch_id)?.name || `#${emp.branch_id}`}</td>
+                      <td>{branchById.get(emp.branch_id)?.name || (emp.branch_id ? tr('فرع غير معروف', 'Unknown Branch') : '—')}</td>
                       <td>{emp.job?.name || '—'}</td>
                       <td>{emp.employee_number || '—'}</td>
                       <td>

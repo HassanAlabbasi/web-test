@@ -81,7 +81,7 @@ function VehiclesTab() {
                     <td>{v.plate_number}</td>
                     <td>{v.type_label || label(VEHICLE_TYPES, v.type, lang)}</td>
                     <td>{v.model}</td>
-                    <td>{driverById.get(v.user_id)?.full_name || `${tr('سائق', 'Driver')} #${v.user_id}`}</td>
+                    <td>{v.user_id ? (driverById.get(v.user_id)?.full_name || tr('سائق غير معروف', 'Unknown Driver')) : '—'}</td>
                     <td>
                       <span className={`badge ${v.status === 'active' ? 'green' : v.status === 'maintenance' ? 'amber' : 'gray'}`}>
                         {label(VEHICLE_STATUSES, v.status, lang)}
