@@ -41,6 +41,54 @@ export const BRANCH_STATUSES = {
   suspended: { ar: 'موقوف', en: 'Suspended' },
 };
 
+// Per-branch shipment visibility permission (branches.shipment_visibility,
+// default 'own'). `ar`/`en` are the short labels shown in the table and
+// filters; `arDesc`/`enDesc` are the full explanation of what the branch
+// can see, shown in the selector and the dedicated action.
+export const SHIPMENT_VISIBILITY_MODES = {
+  all: {
+    ar: 'كل الشحنات', en: 'All Shipments',
+    arDesc: 'كل الشحنات', enDesc: 'All shipments',
+  },
+  own: {
+    ar: 'شحنات الفرع فقط', en: 'Branch Shipments Only',
+    arDesc: 'شحنات الفرع المرسلة منه والمستلمة إليه',
+    enDesc: 'Shipments sent from and received by the branch',
+  },
+  warehouse: {
+    ar: 'مخزن الفرع فقط', en: 'Branch Warehouse Only',
+    arDesc: 'الشحنات الموجودة في مخزن الفرع فقط',
+    enDesc: 'Only shipments currently in the branch warehouse',
+  },
+  district: {
+    ar: 'شحنات المديرية', en: 'District Shipments',
+    arDesc: 'شحنات المديرية نفسها', enDesc: 'Shipments of the same district',
+  },
+};
+
+// The backend default is 'own', so a missing value displays as 'own';
+// an unknown non-empty value passes through untouched (label() then
+// shows it raw instead of silently claiming a known mode).
+export function normalizeVisibility(value) {
+  return value === null || value === undefined || value === '' ? 'own' : value;
+}
+
+export function visibilityDescription(value, lang) {
+  const entry = SHIPMENT_VISIBILITY_MODES[normalizeVisibility(value)];
+  if (!entry) return String(value);
+  return currentLang(lang) === 'en' ? entry.enDesc : entry.arDesc;
+}
+
+export function visibilityBadgeClass(value) {
+  switch (normalizeVisibility(value)) {
+    case 'all': return 'amber';
+    case 'own': return 'teal';
+    case 'warehouse': return 'orange';
+    case 'district': return 'gray';
+    default: return 'gray';
+  }
+}
+
 // Fallback labels only — the live catalog comes from
 // GET /admin/vehicle-types (شاحنة / هيلوكس / دراجة نارية + added).
 export const VEHICLE_TYPES = {
