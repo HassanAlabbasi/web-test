@@ -116,9 +116,9 @@ function BranchesTab() {
   const districtById = useMemo(() => new Map(pageOf(districts.data).items.map((d) => [d.id, d])), [districts.data]);
   const empName = (id) => {
     const emp = pageOf(employees.data).items.find((e) => e.id === id);
-    if (!emp) return `#${id}`;
+    if (!emp) return tr('موظف غير معروف', 'Unknown Employee');
     const u = pageOf(users.data).items.find((x) => x.id === emp.user_id);
-    return u?.full_name || `${tr('موظف', 'Employee')} #${emp.id}`;
+    return u?.full_name || tr('موظف غير معروف', 'Unknown Employee');
   };
 
   const filtered = pageOf(list.data).items.filter((b) =>
@@ -175,8 +175,8 @@ function BranchesTab() {
           <tr key={b.id}>
             <td>{b.name}</td>
             <td><span className={`badge ${statusBadgeClass(b.status)}`}>{label(BRANCH_STATUSES, b.status, lang)}</span></td>
-            <td>{locName(cities.byId.get(b.city_id), `#${b.city_id}`)}</td>
-            <td>{b.district_id ? locName(districtById.get(b.district_id), `#${b.district_id}`) : '—'}</td>
+            <td>{locName(cities.byId.get(b.city_id), tr('غير معروف', 'Unknown'))}</td>
+            <td>{b.district_id ? locName(districtById.get(b.district_id), tr('غير معروف', 'Unknown')) : '—'}</td>
             <td>{b.manager_employee_id ? empName(b.manager_employee_id) : '—'}</td>
             <td>{b.address_details || '—'}</td>
             <td>
@@ -447,7 +447,7 @@ function DistrictsTab() {
             <td>{d.name_ar}</td>
             <td>{d.name_en || '—'}</td>
             <td dir="ltr" style={{ textAlign: 'right' }}>{d.code || '—'}</td>
-            <td>{locName(cities.byId.get(d.city_id), `#${d.city_id}`)}</td>
+            <td>{locName(cities.byId.get(d.city_id), tr('غير معروف', 'Unknown'))}</td>
             <td>{d.delivery_price != null ? fmtMoney(d.delivery_price, lang) : '—'}</td>
             <td>
               <div className="btn-row">
@@ -572,8 +572,8 @@ function PricesTab() {
         ]}
         renderRow={(p) => (
           <tr key={p.id}>
-            <td>{locName(cities.byId.get(p.source_city_id), `#${p.source_city_id}`)}</td>
-            <td>{locName(cities.byId.get(p.destination_city_id), `#${p.destination_city_id}`)}</td>
+            <td>{locName(cities.byId.get(p.source_city_id), tr('غير معروف', 'Unknown'))}</td>
+            <td>{locName(cities.byId.get(p.destination_city_id), tr('غير معروف', 'Unknown'))}</td>
             <td>{p.price_per_kg != null ? fmtMoney(p.price_per_kg, lang) : '—'}</td>
             <td>
               <div className="btn-row">

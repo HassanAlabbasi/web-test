@@ -60,7 +60,9 @@ export default function Notifications() {
             {n.body && <div className="n-body">{n.body}</div>}
             <div className="n-date">
               {fmtDateTime(n.created_at, lang)}
-              {n.shipment_id ? ` — ${tr('شحنة', 'Shipment')} #${n.shipment_id}` : ''}
+              {n.shipment_id
+                ? ` — ${tr('شحنة', 'Shipment')}${(n.shipment_tracking_number || n.shipment?.tracking_number) ? ` ${n.shipment_tracking_number || n.shipment.tracking_number}` : ''}`
+                : ''}
             </div>
           </div>
           {!n.is_read && (

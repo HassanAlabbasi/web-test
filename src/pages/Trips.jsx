@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useFetch, pageOf } from '../hooks/useFetch';
-import { fleetApi, referenceApi, tripsApi } from '../api/endpoints';
+import { fleetApi, referenceApi, reportsApi, tripsApi } from '../api/endpoints';
 import { Empty, ErrorBox, Field, Modal, Pagination, Select, Spinner, optionsFrom, optionsFromList } from '../components/ui';
 import { useLang } from '../i18n/LanguageContext';
 import { SHIPMENT_STATUSES, TRIP_STATUSES, fmtDateTime, fmtNum, label, statusBadgeClass } from '../utils/labels';
@@ -65,9 +65,9 @@ export function TripsList() {
               <tbody>
                 {items.map((t) => (
                   <tr key={t.id} className="clickable" onClick={() => { window.location.hash = `#/trips/${t.id}`; }}>
-                    <td>{t.trip_number || `#${t.id}`}</td>
-                    <td>{byId.get(t.source_branch_id) || `#${t.source_branch_id}`}</td>
-                    <td>{byId.get(t.destination_branch_id) || `#${t.destination_branch_id}`}</td>
+                    <td>{t.trip_number || '—'}</td>
+                    <td>{byId.get(t.source_branch_id) || tr('فرع غير معروف', 'Unknown Branch')}</td>
+                    <td>{byId.get(t.destination_branch_id) || tr('فرع غير معروف', 'Unknown Branch')}</td>
                     <td><span className={`badge ${statusBadgeClass(t.status)}`}>{label(TRIP_STATUSES, t.status, lang)}</span></td>
                     <td>{fmtNum(t.shipments_count)}</td>
                     <td>{fmtNum(t.total_weight)}</td>
@@ -195,6 +195,10 @@ export function TripDetail({ tripId }) {
   const [actionError, setActionError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [showArrive, setShowArrive] = useState(false);
+  const [pickerKey, setPickerKey] = useState(0);
+  const { drivers, vehicles } = useDriverVehicleOptions();
+  const driver = (drivers || []).find((d) => d.id === trip?.driver_user_id);
+  const vehicle = (vehicles || []).find((v) => v.id === trip?.vehicle_id);
   const [departOtp, setDepartOtp] = useState(null);
   const alignStart = lang === 'ar' ? 'right' : 'left';
 
@@ -227,6 +231,7 @@ export function TripDetail({ tripId }) {
     try {
       await tripsApi.assignShipment(tripId, Number(assignId));
       setAssignId('');
+      setPickerKey((k) => k + 1);
       setNotice(tr('تمت إضافة الشحنة إلى الرحلة', 'Shipment assigned to trip'));
       detail.reload();
     } catch (err) {
@@ -262,13 +267,13 @@ export function TripDetail({ tripId }) {
               <dt>{tr('الحالة', 'Status')}</dt>
               <dd><span className={`badge ${statusBadgeClass(trip.status)}`}>{label(TRIP_STATUSES, trip.status, lang)}</span></dd>
               <dt>{tr('من فرع', 'From Branch')}</dt>
-              <dd>{byId.get(trip.source_branch_id) || `#${trip.source_branch_id}`}</dd>
+              <dd>{byId.get(trip.source_branch_id) || tr('فرع غير معروف', 'Unknown Branch')}</dd>
               <dt>{tr('إلى فرع', 'To Branch')}</dt>
-              <dd>{byId.get(trip.destination_branch_id) || `#${trip.destination_branch_id}`}</dd>
+              <dd>{byId.get(trip.destination_branch_id) || tr('فرع غير معروف', 'Unknown Branch')}</dd>
               <dt>{tr('السائق', 'Driver')}</dt>
-              <dd>{tr('مستخدم', 'User')} #{trip.driver_user_id}</dd>
+              <dd>{driver ? `${driver.full_name}${driver.phone ? ` — ${driver.phone}` : ''}` : tr('سائق غير معروف', 'Unknown Driver')}</dd>
               <dt>{tr('المركبة', 'Vehicle')}</dt>
-              <dd>{trip.vehicle_id ? `#${trip.vehicle_id}` : '—'}</dd>
+              <dd>{trip.vehicle_id ? (vehicle ? `${vehicle.plate_number}${vehicle.model ? ` — ${vehicle.model}` : ''}` : tr('مركبة غير معروفة', 'Unknown Vehicle')) : '—'}</dd>
               <dt>{tr('عدد الشحنات', 'Shipments Count')}</dt>
               <dd>{fmtNum(trip.shipments_count)}</dd>
               <dt>{tr('الوزن الإجمالي', 'Total Weight')}</dt>
@@ -316,21 +321,17 @@ export function TripDetail({ tripId }) {
             <h3 className="fy-card-title mb-3">{tr('شحنات الرحلة', 'Trip Shipments')}</h3>
             {trip.status === 'scheduled' && (
               <form onSubmit={assign} style={{ marginBottom: 14 }}>
-                <div className="btn-row">
-                  <div style={{ minWidth: 220 }}>
-                    <Field name="shipment_id" errors={assignErrors}>
-                      <input
-                        name="shipment_id"
-                        type="number"
-                        min="1"
-                        value={assignId}
-                        onChange={(e) => setAssignId(e.target.value)}
-                        placeholder={tr('معرّف الشحنة (ID)', 'Shipment ID')}
-                        required
-                      />
-                    </Field>
-                  </div>
-                  <button className="btn primary small">{tr('إضافة شحنة', 'Assign Shipment')}</button>
+                <ShipmentPicker
+                  key={pickerKey}
+                  trip={trip}
+                  value={assignId}
+                  onChange={setAssignId}
+                  errors={assignErrors}
+                />
+                <div className="btn-row" style={{ marginTop: 8 }}>
+                  <button className="btn primary small" disabled={!assignId}>
+                    {tr('إضافة شحنة', 'Assign Shipment')}
+                  </button>
                 </div>
               </form>
             )}
@@ -382,6 +383,99 @@ export function TripDetail({ tripId }) {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+// Shipment picker for trip assignment: search box + dropdown listing
+// shipments by tracking number, sender, recipient and Arabic status
+// label — never a raw numeric ID. Shipments already at the trip's
+// source branch (status at_source_branch) sort first; all other
+// shipments stay visible below them (the server validates eligibility
+// on assign). Shipments already on this trip are excluded.
+function ShipmentPicker({ trip, value, onChange, errors }) {
+  const { lang, tr } = useLang();
+  const [q, setQ] = useState('');
+  const list = useFetch(() => reportsApi.shipments({ per_page: 100 }));
+  const assignedIds = useMemo(
+    () => new Set((trip.shipments || []).map((s) => s.id)),
+    [trip.shipments],
+  );
+
+  const rank = (s) => {
+    const atSource = s.status === 'at_source_branch';
+    const sameBranch = s.sender_branch?.id != null
+      ? s.sender_branch.id === trip.source_branch_id
+      : false;
+    if (atSource && sameBranch) return 0;
+    if (atSource) return 1;
+    return 2;
+  };
+
+  const options = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return pageOf(list.data).items
+      .filter((s) => !assignedIds.has(s.id))
+      .filter((s) => !needle || [
+        s.tracking_number,
+        s.customer?.name,
+        s.recipient_name,
+        s.recipient_phone,
+        label(SHIPMENT_STATUSES, s.status, lang),
+      ].some((v) => String(v || '').toLowerCase().includes(needle)))
+      .sort((a, b) => rank(a) - rank(b))
+      .map((s) => ({
+        value: String(s.id),
+        label: [
+          s.tracking_number || tr('بدون رقم تتبع', 'No tracking #'),
+          s.customer?.name ? `${tr('من', 'From')}: ${s.customer.name}` : null,
+          s.recipient_name ? `${tr('إلى', 'To')}: ${s.recipient_name}` : null,
+          label(SHIPMENT_STATUSES, s.status, lang),
+        ].filter(Boolean).join(' — '),
+      }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list.data, q, assignedIds, lang]);
+
+  return (
+    <div>
+      <div className="btn-row" style={{ alignItems: 'flex-end' }}>
+        <div style={{ minWidth: 220, flex: '0 1 280px' }}>
+          <Field label={tr('بحث عن شحنة', 'Search Shipment')}>
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={tr('رقم التتبع أو اسم المرسل أو المستلم…', 'Tracking #, sender or recipient…')}
+              style={{ width: '100%' }}
+            />
+          </Field>
+        </div>
+        <div style={{ minWidth: 280, flex: '1 1 340px' }}>
+          <Field label={tr('الشحنة', 'Shipment')} name="shipment_id" errors={errors}>
+            <Select
+              name="shipment_id"
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              placeholder={list.loading
+                ? tr('جارٍ تحميل الشحنات…', 'Loading shipments…')
+                : tr('اختر شحنة…', 'Select a shipment…')}
+              options={options}
+            />
+          </Field>
+        </div>
+      </div>
+      <ErrorBox error={list.error} onRetry={list.reload} />
+      {!list.loading && !list.error && options.length === 0 && (
+        <div className="page-sub" style={{ marginBottom: 0 }}>
+          {tr('لا توجد شحنات مطابقة للبحث', 'No shipments match the search')}
+        </div>
+      )}
+      <div className="page-sub" style={{ marginBottom: 0 }}>
+        {tr(
+          'الشحنات الموجودة في فرع المصدر تظهر أولاً، وبقية الشحنات بعدها — يتحقق الخادم من أهلية الشحنة عند الإضافة.',
+          'Shipments at the source branch appear first, then the rest — the server validates eligibility on assign.',
+        )}
+      </div>
     </div>
   );
 }

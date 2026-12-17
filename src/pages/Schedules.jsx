@@ -108,7 +108,7 @@ function HolidaysTab() {
                     <td>
                       {h.branch_id == null
                         ? tr('عامة — كل الفروع', 'Global — All Branches')
-                        : (byId.get(h.branch_id)?.name || `#${h.branch_id}`)}
+                        : (byId.get(h.branch_id)?.name || tr('فرع غير معروف', 'Unknown Branch'))}
                     </td>
                     <td>
                       <button className="btn small danger" onClick={() => remove(h)}>

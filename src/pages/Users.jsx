@@ -263,9 +263,9 @@ function UserDetailModal({ userId, cities, districts, onClose, onChanged, onEdit
             {user.customer && (
               <>
                 <dt>{tr('مدينة العميل', 'Customer City')}</dt>
-                <dd>{user.customer.city_id ? locName(cityById.get(user.customer.city_id), `#${user.customer.city_id}`) : (user.customer.city || '—')}</dd>
+                <dd>{user.customer.city_id ? locName(cityById.get(user.customer.city_id), tr('غير معروف', 'Unknown')) : (user.customer.city || '—')}</dd>
                 <dt>{tr('مديرية العميل', 'Customer District')}</dt>
-                <dd>{user.customer.district_id ? locName(districtById.get(user.customer.district_id), `#${user.customer.district_id}`) : (user.customer.district || '—')}</dd>
+                <dd>{user.customer.district_id ? locName(districtById.get(user.customer.district_id), tr('غير معروف', 'Unknown')) : (user.customer.district || '—')}</dd>
                 <dt>{tr('عنوان الإقامة', 'Residence Address')}</dt>
                 <dd>{user.customer.current_address || '—'}</dd>
                 <dt>{tr('تم التحقق من الهاتف', 'Phone Verified At')}</dt>
