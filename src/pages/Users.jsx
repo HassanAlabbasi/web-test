@@ -199,7 +199,7 @@ export default function Users() {
 }
 
 /* ------------------------------ Detail ------------------------------ */
-function UserDetailModal({ userId, cities, districts, onClose, onChanged, onEdit }) {
+export function UserDetailModal({ userId, cities, districts, onClose, onChanged, onEdit }) {
   const { lang, tr, locName } = useLang();
   const detail = useFetch(() => usersApi.get(userId), [userId]);
   const [notice, setNotice] = useState(null);
@@ -444,7 +444,7 @@ function CreateUserModal({ cities, onClose, onDone }) {
 }
 
 /* ------------------------------ Edit ------------------------------ */
-function EditUserModal({ user, cities, onClose, onDone }) {
+export function EditUserModal({ user, cities, onClose, onDone }) {
   const { lang, tr } = useLang();
   const [form, setForm] = useState({
     full_name: user.full_name || '', phone: user.phone || '', password: '',
