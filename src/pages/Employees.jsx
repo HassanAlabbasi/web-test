@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useFetch, pageOf } from '../hooks/useFetch';
-import { employeesApi, jobsApi, locationsApi, usersApi } from '../api/endpoints';
+import { employeesApi, fetchAllDistricts, jobsApi, locationsApi, usersApi } from '../api/endpoints';
+import { UserPermissionsModal } from './UserPermissions';
+import { EditUserModal, UserDetailModal } from './Users';
+import { USER_STATUSES, label, statusBadgeClass } from '../utils/labels';
 import { Empty, ErrorBox, Field, Modal, Select, Spinner, optionsFromList } from '../components/ui';
 import { useLang } from '../i18n/LanguageContext';
 
@@ -10,11 +13,16 @@ export default function Employees() {
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [detailUser, setDetailUser] = useState(null);
+  const [editUser, setEditUser] = useState(null);
+  const [permUser, setPermUser] = useState(null);
 
   const list = useFetch(() => employeesApi.list(1, 100));
   const users = useFetch(() => usersApi.list(1, 100));
   const branches = useFetch(() => locationsApi.branches(1, 100));
   const jobs = useFetch(() => jobsApi.list(1, 100));
+  const cities = useFetch(() => locationsApi.cities(1, 100));
+  const districts = useFetch(() => fetchAllDistricts());
 
   const { items } = pageOf(list.data);
   const jobItems = pageOf(jobs.data).items;
@@ -30,6 +38,12 @@ export default function Employees() {
   }, [branches.data]);
 
   const alignStart = lang === 'ar' ? 'right' : 'left';
+
+  const act = async (fn, msg) => {
+    setActionError(null);
+    try { await fn(); setNotice(msg); users.reload(); list.reload(); }
+    catch (err) { setActionError(err); }
+  };
 
   const remove = async (emp) => {
     const empLabel = userById.get(emp.user_id)?.full_name || emp.id;
@@ -71,6 +85,7 @@ export default function Employees() {
                   <th>{tr('الفرع', 'Branch')}</th>
                   <th>{tr('الوظيفة', 'Job Title')}</th>
                   <th>{tr('الرقم الوظيفي', 'Employee #')}</th>
+                  <th>{tr('حالة الحساب', 'Account Status')}</th>
                   <th>{tr('إجراءات', 'Actions')}</th>
                 </tr>
               </thead>
@@ -84,11 +99,18 @@ export default function Employees() {
                       <td>{branchById.get(emp.branch_id)?.name || (emp.branch_id ? tr('فرع غير معروف', 'Unknown Branch') : '—')}</td>
                       <td>{emp.job?.name || '—'}</td>
                       <td>{emp.employee_number || '—'}</td>
+                      <td>{u ? <span className={`badge ${statusBadgeClass(u.status)}`}>{label(USER_STATUSES, u.status, lang)}</span> : '—'}</td>
                       <td>
                         <div className="btn-row">
+                          {u && <button className="btn small" onClick={() => setDetailUser(u)}>{tr('تفاصيل', 'Details')}</button>}
                           <button className="btn small" onClick={() => { setEditing(emp); setShowForm(true); }}>
-                            {tr('تعديل', 'Edit')}
+                            {tr('تعديل ملف الموظف', 'Edit Profile')}
                           </button>
+                          {u && <button className="btn small" onClick={() => setEditUser(u)}>{tr('تعديل الحساب', 'Edit Account')}</button>}
+                          {u && <button className="btn small" onClick={() => setPermUser(u)}>{tr('الصلاحيات', 'Permissions')}</button>}
+                          {u && (u.status !== 'active'
+                            ? <button className="btn small teal" onClick={() => act(() => usersApi.activate(u.id), tr(`تم تفعيل حساب ${u.full_name}`, `Activated account for ${u.full_name}`))}>{tr('تفعيل الحساب', 'Activate')}</button>
+                            : <button className="btn small danger" onClick={() => act(() => usersApi.suspend(u.id), tr(`تم إيقاف حساب ${u.full_name}`, `Suspended account for ${u.full_name}`))}>{tr('إيقاف الحساب', 'Suspend')}</button>)}
                           <button className="btn small danger" onClick={() => remove(emp)}>
                             {tr('حذف', 'Delete')}
                           </button>
@@ -109,6 +131,31 @@ export default function Employees() {
         {tr(' — وتظهر هنا في نموذج الموظف.', ' — and appear in the employee form.')}
       </div>
 
+      {detailUser && (
+        <UserDetailModal
+          userId={detailUser.id}
+          cities={pageOf(cities.data).items}
+          districts={pageOf(districts.data).items}
+          onClose={() => setDetailUser(null)}
+          onChanged={() => { users.reload(); list.reload(); }}
+          onEdit={(u) => { setDetailUser(null); setEditUser(u); }}
+        />
+      )}
+      {editUser && (
+        <EditUserModal
+          user={editUser}
+          cities={pageOf(cities.data).items}
+          onClose={() => setEditUser(null)}
+          onDone={(msg) => { setEditUser(null); setNotice(msg || tr('تم تحديث الحساب بنجاح', 'Account updated')); users.reload(); list.reload(); }}
+        />
+      )}
+      {permUser && (
+        <UserPermissionsModal
+          user={permUser}
+          onClose={() => setPermUser(null)}
+          onDone={(msg) => { setPermUser(null); setNotice(msg); }}
+        />
+      )}
       {showForm && (
         <EmployeeFormModal
           employee={editing}
