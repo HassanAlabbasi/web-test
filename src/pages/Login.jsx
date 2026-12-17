@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Globe } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { Field } from '../components/ui';
 import { PasswordInput } from '../components/fields';
 import { useLang } from '../i18n/LanguageContext';
 import { ForgotPasswordForm } from '../components/PasswordFlows';
+import {
+  ACCOUNT_SUSPENDED_EVENT, API_ERROR_MESSAGES, consumeAccountSuspendedNotice,
+  loginErrorPresentation,
+} from '../utils/apiErrors';
 
 export default function Login() {
   const { login } = useAuth();
@@ -15,18 +19,34 @@ export default function Login() {
   const [fieldErrors, setFieldErrors] = useState(null);
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
+  // «تم إيقاف حسابك» notice after a mid-session suspension redirect.
+  const [suspendedNotice, setSuspendedNotice] = useState(false);
+
+  useEffect(() => {
+    if (consumeAccountSuspendedNotice()) setSuspendedNotice(true);
+    const onSuspended = () => {
+      consumeAccountSuspendedNotice();
+      setSuspendedNotice(true);
+    };
+    window.addEventListener(ACCOUNT_SUSPENDED_EVENT, onSuspended);
+    return () => window.removeEventListener(ACCOUNT_SUSPENDED_EVENT, onSuspended);
+  }, []);
 
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    setSuspendedNotice(false);
     setFieldErrors(null);
     try {
       await login(phone, password);
       window.location.hash = '#/dashboard';
     } catch (err) {
-      setFieldErrors(err.errors || null);
-      setError(err.message || t('login.errorFallback'));
+      // Arabic UI never shows raw English errors; wrong phone/password
+      // is one generic message, suspended accounts say so (apiErrors).
+      const presentation = loginErrorPresentation(err, lang, t('login.errorFallback'));
+      setFieldErrors(presentation.fieldErrors);
+      setError(presentation.message);
     } finally {
       setBusy(false);
     }
@@ -58,6 +78,9 @@ export default function Login() {
         {forgot ? <ForgotPasswordForm onBack={() => setForgot(false)} /> : (
         <form className="fy-card" onSubmit={submit}>
           {error && <div className="alert error">{error}</div>}
+          {!error && suspendedNotice && (
+            <div className="alert error">{API_ERROR_MESSAGES[lang].suspendedSession}</div>
+          )}
           <Field label={t('login.phoneLabel')} name="phone" errors={fieldErrors}>
             <input
               name="phone"
