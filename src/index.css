@@ -1296,3 +1296,277 @@ table.tbl tr.clickable {
     margin-left: 0;
   }
 }
+/* ==========================================================================
+   Password eye toggle, identity upload dropzone & date picker
+   (shared components in src/components/fields.jsx; logical properties
+   keep them correct in both RTL Arabic and LTR English)
+   ========================================================================== */
+
+.pw-wrap,
+.date-wrap {
+  position: relative;
+}
+
+.field .pw-input,
+.field .date-input {
+  padding-inline-end: 42px;
+}
+
+.pw-toggle,
+.date-icon-btn {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fy-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.pw-toggle:hover,
+button.date-icon-btn:hover {
+  color: var(--fy-brand-text);
+  background-color: var(--fy-brand-primary-soft);
+}
+
+.date-input {
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-icon-static {
+  pointer-events: none;
+}
+
+/* --- Identity upload dropzone --- */
+.upload-dropzone {
+  border: 2px dashed var(--fy-border-strong);
+  border-radius: 12px;
+  background-color: var(--fy-bg-subtle);
+  padding: 18px 14px;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.upload-dropzone:hover,
+.upload-dropzone:focus-visible {
+  border-color: var(--fy-brand-primary);
+  background-color: var(--fy-brand-primary-soft);
+  outline: none;
+}
+
+.upload-dropzone.dragging {
+  border-color: var(--fy-brand-primary);
+  background-color: var(--fy-brand-primary-soft);
+  box-shadow: 0 0 0 3px rgba(253, 92, 1, 0.16);
+}
+
+.upload-dropzone.has-preview {
+  flex-direction: row;
+  text-align: start;
+  justify-content: flex-start;
+  gap: 14px;
+  border-style: solid;
+  cursor: default;
+}
+
+.upload-input {
+  display: none;
+}
+
+.upload-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-color: var(--fy-brand-primary-soft);
+  color: var(--fy-brand-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.upload-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--fy-text-primary);
+}
+
+.upload-hint {
+  font-size: 0.75rem;
+  color: var(--fy-text-secondary);
+}
+
+.upload-thumb {
+  width: 104px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--fy-border-strong);
+  flex-shrink: 0;
+  background-color: var(--fy-bg-card);
+}
+
+.upload-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.upload-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--fy-text-primary);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.upload-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* --- Date picker popover --- */
+.date-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 1080;
+  width: 304px;
+  max-width: calc(100vw - 32px);
+  background-color: var(--fy-bg-card);
+  color: var(--fy-text-primary);
+  border: 1px solid var(--fy-border-strong);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.2);
+  padding: 14px;
+}
+
+.date-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.date-head-selects {
+  display: flex;
+  gap: 6px;
+}
+
+.date-head-selects select {
+  width: auto;
+  padding: 5px 8px;
+  border: 1px solid var(--fy-border-strong);
+  border-radius: 8px;
+  background-color: var(--fy-bg-card);
+  color: var(--fy-text-primary);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.date-nav {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 1px solid var(--fy-border-color);
+  border-radius: 8px;
+  background: var(--fy-bg-subtle);
+  color: var(--fy-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.date-nav:hover {
+  color: var(--fy-brand-text);
+  border-color: var(--fy-brand-primary);
+}
+
+.date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.date-weekdays {
+  margin-bottom: 5px;
+}
+
+.date-weekdays span {
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--fy-text-muted);
+  padding: 3px 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.date-day {
+  border: none;
+  background: transparent;
+  color: var(--fy-text-primary);
+  border-radius: 9px;
+  padding: 7px 0;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.date-day:hover:not(:disabled) {
+  background-color: var(--fy-brand-primary-soft);
+  color: var(--fy-brand-text);
+}
+
+.date-day.today {
+  box-shadow: inset 0 0 0 1.5px var(--fy-brand-primary);
+  font-weight: 800;
+}
+
+.date-day.selected {
+  background-color: var(--fy-brand-primary);
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.date-day:disabled {
+  color: var(--fy-text-muted);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.date-foot {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--fy-border-color);
+}

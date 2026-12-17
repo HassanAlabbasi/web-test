@@ -5,6 +5,7 @@ import { BarChart, Empty, ErrorBox, Field, Pagination, Select, Spinner, optionsF
 import ShipmentTable from '../components/ShipmentTable';
 import ShipmentDetail from '../components/ShipmentDetail';
 import { useLang } from '../i18n/LanguageContext';
+import { DatePicker } from '../components/fields';
 import { SHIPMENT_STATUSES, fmtMoney, fmtNum } from '../utils/labels';
 
 export default function Reports() {
@@ -38,10 +39,10 @@ export default function Reports() {
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="toolbar" style={{ marginBottom: 0 }}>
           <Field label={tr('من تاريخ', 'From Date')}>
-            <input type="date" value={filters.from} onChange={set('from')} />
+            <DatePicker name="from" value={filters.from} onChange={set('from')} />
           </Field>
           <Field label={tr('إلى تاريخ', 'To Date')}>
-            <input type="date" value={filters.to} onChange={set('to')} />
+            <DatePicker name="to" value={filters.to} onChange={set('to')} />
           </Field>
           <Field label={tr('الحالة', 'Status')}>
             <Select

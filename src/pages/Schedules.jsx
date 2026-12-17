@@ -3,6 +3,7 @@ import { useFetch, pageOf } from '../hooks/useFetch';
 import { holidaysApi, locationsApi, workingDaysApi } from '../api/endpoints';
 import { Empty, ErrorBox, Field, Modal, Select, Spinner, optionsFromList } from '../components/ui';
 import { useLang } from '../i18n/LanguageContext';
+import { DatePicker } from '../components/fields';
 import { WEEKDAYS, fmtDate, label } from '../utils/labels';
 
 export default function Schedules() {
@@ -176,7 +177,7 @@ function HolidayFormModal({ branches, onClose, onDone }) {
           />
         </Field>
         <Field label={tr('التاريخ', 'Date')} name="date" errors={errors}>
-          <input name="date" type="date" min={today} value={f.date} onChange={set('date')} required />
+          <DatePicker name="date" min={today} value={f.date} onChange={set('date')} required />
         </Field>
         <Field label={tr('اسم العطلة', 'Holiday Name')} name="name" errors={errors}>
           <input name="name" value={f.name} onChange={set('name')} placeholder={tr('مثال: عيد الفطر', 'e.g., Eid Al-Fitr')} required />
