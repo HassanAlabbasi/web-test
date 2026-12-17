@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLang } from '../i18n/LanguageContext';
 import { currentLang } from '../utils/labels';
+import { localizeApiMessage } from '../utils/apiErrors';
 
 export function Spinner({ text }) {
   const { t } = useLang();
@@ -13,11 +14,11 @@ export function Spinner({ text }) {
 }
 
 export function ErrorBox({ error, onRetry }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   if (!error) return null;
   return (
     <div className="alert error d-flex flex-wrap align-items-center justify-content-between gap-2">
-      <div>{error.message || t('common.unexpectedError')}</div>
+      <div>{localizeApiMessage(error.message || '', lang, { status: error.status, code: error.code, fallback: t('common.unexpectedError') })}</div>
       {onRetry && (
         <button type="button" className="btn small" onClick={onRetry}>
           {t('common.retry')}
@@ -85,7 +86,9 @@ export function Modal({ title, onClose, children, wide = false }) {
 
 // Form field with inline backend (422) error display.
 export function Field({ label: lbl, name, errors, children, hint }) {
-  const err = errors?.[name]?.[0];
+  const { lang } = useLang();
+  const rawErr = errors?.[name]?.[0];
+  const err = rawErr ? localizeApiMessage(rawErr, lang) : rawErr;
   return (
     <div className="field">
       {lbl && <label htmlFor={name}>{lbl}</label>}

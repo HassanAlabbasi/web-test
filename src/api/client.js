@@ -1,6 +1,12 @@
 // Small fetch wrapper around the ydan-biad Laravel API.
 // - Base URL from VITE_API_BASE_URL (default http://localhost:8000/api)
 // - Tokens in localStorage; on 401 it tries POST /auth/refresh once and retries.
+// - Error messages are localized at this boundary (see utils/apiErrors):
+//   Arabic UI never receives raw English errors; backend Arabic is kept
+//   as-is and known English errors are mapped to Arabic.
+import {
+  API_ERROR_MESSAGES, currentUiLang, localizeApiMessage, localizeFieldErrors,
+} from '../utils/apiErrors';
 
 const BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api').replace(/\/$/, '');
 
@@ -9,11 +15,12 @@ const LS_REFRESH = 'yb_refresh_token';
 const LS_USER = 'yb_user';
 
 export class ApiError extends Error {
-  constructor(status, message, errors = null, payload = null) {
+  constructor(status, message, errors = null, payload = null, code = null) {
     super(message);
     this.status = status;
     this.errors = errors; // { field: [messages] } for 422 responses
     this.payload = payload;
+    this.code = code; // backend machine code when provided (code/error_code)
   }
 }
 
@@ -51,20 +58,35 @@ async function rawRequest(path, { method = 'GET', body, form, auth = true } = {}
   try {
     res = await fetch(`${BASE}${path}`, { method, headers, body: payload });
   } catch {
-    throw new ApiError(0, 'تعذر الاتصال بالخادم. تحقق من الشبكة ومن عنوان الـ API.');
+    const lang = currentUiLang();
+    throw new ApiError(0, API_ERROR_MESSAGES[lang].network, null, null, 'network_error');
   }
   const text = await res.text();
   let json = null;
   try { json = text ? JSON.parse(text) : null; } catch { /* non-JSON body */ }
   if (!res.ok) {
-    const message = json?.message || `خطأ من الخادم (${res.status})`;
-    throw new ApiError(res.status, message, json?.errors || null, json);
+    const lang = currentUiLang();
+    const code = typeof json?.code === 'string' ? json.code
+      : typeof json?.error_code === 'string' ? json.error_code
+        : typeof json?.error === 'string' ? json.error : null;
+    const message = localizeApiMessage(json?.message || '', lang, {
+      status: res.status,
+      code,
+      fallback: res.status >= 500
+        ? API_ERROR_MESSAGES[lang].server
+        : API_ERROR_MESSAGES[lang].generic,
+    });
+    throw new ApiError(
+      res.status, message, localizeFieldErrors(json?.errors, lang), json, code,
+    );
   }
   return json;
 }
 
 async function doRefresh() {
-  if (!tokenStore.refresh) throw new ApiError(401, 'انتهت الجلسة');
+  if (!tokenStore.refresh) {
+    throw new ApiError(401, API_ERROR_MESSAGES[currentUiLang()].sessionExpired);
+  }
   if (!refreshing) {
     refreshing = rawRequest('/auth/refresh', {
       method: 'POST',

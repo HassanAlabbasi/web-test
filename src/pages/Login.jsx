@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { Field } from '../components/ui';
 import { PasswordInput } from '../components/fields';
 import { useLang } from '../i18n/LanguageContext';
+import { loginErrorPresentation } from '../utils/apiErrors';
 
 export default function Login() {
   const { login } = useAuth();
@@ -23,8 +24,11 @@ export default function Login() {
       await login(phone, password);
       window.location.hash = '#/dashboard';
     } catch (err) {
-      setFieldErrors(err.errors || null);
-      setError(err.message || t('login.errorFallback'));
+      // Arabic UI never shows raw English errors; wrong phone/password
+      // is one generic message, suspended accounts say so (apiErrors).
+      const presentation = loginErrorPresentation(err, lang, t('login.errorFallback'));
+      setFieldErrors(presentation.fieldErrors);
+      setError(presentation.message);
     } finally {
       setBusy(false);
     }
