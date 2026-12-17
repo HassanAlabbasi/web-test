@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ErrorBox, Modal } from './ui';
-import { adminShipmentsApi } from '../api/endpoints';
+import { adminShipmentsApi, parcelTypesApi } from '../api/endpoints';
+import { useFetch } from '../hooks/useFetch';
 import { useLang } from '../i18n/LanguageContext';
 import {
   PICKUP_METHODS, PICKUP_SLOTS, SHIPMENT_STATUSES, VERIFICATION_TYPES,
@@ -40,6 +41,17 @@ export default function ShipmentDetail({ shipment, onClose, actions = null, onCh
     if (window.confirm(question)) act(fn, okMsg, nextStatus);
   };
   const nonTerminal = !TERMINAL.includes(s.status);
+  // Parcel type names (Arabic first) — never show the raw type code.
+  const parcelTypes = useFetch(() => parcelTypesApi.list());
+  const parcelTypeName = useMemo(() => {
+    const rows = parcelTypes.data?.data || parcelTypes.data || [];
+    const byCode = new Map((Array.isArray(rows) ? rows : []).map((t) => [t.code, t]));
+    return (parcel) => {
+      const t = byCode.get(parcel.type_code || parcel.type);
+      if (t) return lang === 'en' ? (t.name_en || t.name_ar) : (t.name_ar || t.name_en);
+      return parcel.type_name_ar || parcel.type_name || '—';
+    };
+  }, [parcelTypes.data, lang]);
   const kgUnit = tr('كغ', 'kg');
 
   return (
@@ -109,7 +121,7 @@ export default function ShipmentDetail({ shipment, onClose, actions = null, onCh
               <tbody>
                 {s.parcels.map((p) => (
                   <tr key={p.id}>
-                    <td>{p.type_code || p.type || '—'}</td>
+                    <td>{parcelTypeName(p)}</td>
                     <td>{p.description || '—'}</td>
                     <td>{fmtNum(p.item_count)}</td>
                     <td>{fmtNum(p.weight)}</td>
