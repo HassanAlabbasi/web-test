@@ -4,7 +4,10 @@ import { employeesApi, fetchAllDistricts, locationsApi, usersApi } from '../api/
 import { Empty, ErrorBox, Field, Modal, Select, Spinner, optionsFrom, optionsFromList } from '../components/ui';
 import { useLang } from '../i18n/LanguageContext';
 import MapPicker from '../components/MapPicker';
-import { BRANCH_STATUSES, fmtMoney, label, statusBadgeClass } from '../utils/labels';
+import {
+  BRANCH_STATUSES, SHIPMENT_VISIBILITY_MODES, fmtMoney, label,
+  normalizeVisibility, statusBadgeClass, visibilityBadgeClass, visibilityDescription,
+} from '../utils/labels';
 
 export default function Locations() {
   const { tr } = useLang();
@@ -98,6 +101,17 @@ function ClearFilters({ onClear }) {
 }
 
 /* ------------------------------ Branches ------------------------------ */
+// Selector options carry the full explanation per mode, e.g.
+// «شحنات الفرع فقط — شحنات الفرع المرسلة منه والمستلمة إليه».
+function visibilityOptions(lang) {
+  return Object.entries(SHIPMENT_VISIBILITY_MODES).map(([value, entry]) => ({
+    value,
+    label: lang === 'en'
+      ? `${entry.en} — ${entry.enDesc}`
+      : `${entry.ar} — ${entry.arDesc}`,
+  }));
+}
+
 function BranchesTab() {
   const { lang, tr, locName } = useLang();
   const list = useFetch(() => locationsApi.branches(1, 100));
@@ -106,12 +120,14 @@ function BranchesTab() {
   const employees = useFetch(() => employeesApi.list(1, 100));
   const users = useFetch(() => usersApi.list(1, 100));
   const [form, setForm] = useState(null);
+  const [visibilityForm, setVisibilityForm] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [q, setQ] = useState('');
   const [fCity, setFCity] = useState('');
   const [fDistrict, setFDistrict] = useState('');
   const [fStatus, setFStatus] = useState('');
+  const [fVisibility, setFVisibility] = useState('');
 
   const districtById = useMemo(() => new Map(pageOf(districts.data).items.map((d) => [d.id, d])), [districts.data]);
   const empName = (id) => {
@@ -122,10 +138,15 @@ function BranchesTab() {
   };
 
   const filtered = pageOf(list.data).items.filter((b) =>
-    matches(q, b.name, b.address_details, locName(cities.byId.get(b.city_id), ''), b.district_id ? locName(districtById.get(b.district_id), '') : '', b.manager_employee_id ? empName(b.manager_employee_id) : '')
+    matches(q, b.name, b.address_details, locName(cities.byId.get(b.city_id), ''), b.district_id ? locName(districtById.get(b.district_id), '') : '', b.manager_employee_id ? empName(b.manager_employee_id) : '',
+      label(SHIPMENT_VISIBILITY_MODES, normalizeVisibility(b.shipment_visibility), 'ar'),
+      label(SHIPMENT_VISIBILITY_MODES, normalizeVisibility(b.shipment_visibility), 'en'),
+      visibilityDescription(b.shipment_visibility, 'ar'),
+      visibilityDescription(b.shipment_visibility, 'en'))
     && (!fCity || b.city_id === Number(fCity))
     && (!fDistrict || b.district_id === Number(fDistrict))
-    && (!fStatus || b.status === fStatus));
+    && (!fStatus || b.status === fStatus)
+    && (!fVisibility || normalizeVisibility(b.shipment_visibility) === fVisibility));
   const filterDistricts = pageOf(districts.data).items.filter((d) => !fCity || d.city_id === Number(fCity));
 
   const remove = async (b) => {
@@ -158,7 +179,10 @@ function BranchesTab() {
           <Field label={tr('الحالة', 'Status')}>
             <Select name="f_status" value={fStatus} onChange={(e) => setFStatus(e.target.value)} options={[{ value: '', label: tr('كل الحالات', 'All Statuses') }, ...optionsFrom(BRANCH_STATUSES, lang)]} />
           </Field>
-          <ClearFilters onClear={() => { setQ(''); setFCity(''); setFDistrict(''); setFStatus(''); }} />
+          <Field label={tr('صلاحية رؤية الشحنات', 'Shipment Visibility')}>
+            <Select name="f_visibility" value={fVisibility} onChange={(e) => setFVisibility(e.target.value)} options={[{ value: '', label: tr('كل الصلاحيات', 'All Visibility Modes') }, ...optionsFrom(SHIPMENT_VISIBILITY_MODES, lang)]} />
+          </Field>
+          <ClearFilters onClear={() => { setQ(''); setFCity(''); setFDistrict(''); setFStatus(''); setFVisibility(''); }} />
         </>}
         notice={notice}
         actionError={actionError}
@@ -166,6 +190,7 @@ function BranchesTab() {
         columns={[
           tr('الاسم', 'Name'),
           tr('الحالة', 'Status'),
+          tr('صلاحية رؤية الشحنات', 'Shipment Visibility'),
           tr('المدينة', 'City'),
           tr('المديرية', 'District'),
           tr('المدير', 'Manager'),
@@ -175,12 +200,22 @@ function BranchesTab() {
           <tr key={b.id}>
             <td>{b.name}</td>
             <td><span className={`badge ${statusBadgeClass(b.status)}`}>{label(BRANCH_STATUSES, b.status, lang)}</span></td>
+            <td>
+              <span
+                className={`badge ${visibilityBadgeClass(b.shipment_visibility)}`}
+                title={visibilityDescription(b.shipment_visibility, lang)}
+              >
+                {label(SHIPMENT_VISIBILITY_MODES, normalizeVisibility(b.shipment_visibility), lang)}
+              </span>
+              <div className="hint">{visibilityDescription(b.shipment_visibility, lang)}</div>
+            </td>
             <td>{locName(cities.byId.get(b.city_id), tr('غير معروف', 'Unknown'))}</td>
             <td>{b.district_id ? locName(districtById.get(b.district_id), tr('غير معروف', 'Unknown')) : '—'}</td>
             <td>{b.manager_employee_id ? empName(b.manager_employee_id) : '—'}</td>
             <td>{b.address_details || '—'}</td>
             <td>
               <div className="btn-row">
+                <button className="btn small" onClick={() => setVisibilityForm(b)}>{tr('صلاحية الشحنات', 'Shipment Visibility')}</button>
                 <button className="btn small" onClick={() => setForm(b)}>{tr('تعديل', 'Edit')}</button>
                 <button className="btn small danger" onClick={() => remove(b)}>{tr('حذف', 'Delete')}</button>
               </div>
@@ -195,10 +230,77 @@ function BranchesTab() {
           employees={pageOf(employees.data).items}
           empName={empName}
           onClose={() => setForm(null)}
-          onDone={() => { setForm(null); setNotice(tr('تم حفظ الفرع', 'Branch saved')); list.reload(); }}
+          onDone={(message) => { setForm(null); setNotice(message || tr('تم حفظ الفرع', 'Branch saved')); list.reload(); }}
+        />
+      )}
+      {visibilityForm !== null && (
+        <BranchVisibilityForm
+          branch={visibilityForm}
+          onClose={() => setVisibilityForm(null)}
+          onDone={() => { setVisibilityForm(null); setNotice(tr('تم حفظ صلاحية رؤية الشحنات للفرع', 'Branch shipment visibility saved')); list.reload(); }}
         />
       )}
     </>
+  );
+}
+
+// Dedicated action: change only the branch's shipment visibility
+// permission, with the full explanation of every mode.
+function BranchVisibilityForm({ branch, onClose, onDone }) {
+  const { lang, tr } = useLang();
+  const [mode, setMode] = useState(normalizeVisibility(branch.shipment_visibility));
+  const [errors, setErrors] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true); setError(null); setErrors(null);
+    try {
+      await locationsApi.updateBranchVisibility(branch.id, mode);
+      onDone();
+    } catch (err) { setErrors(err.errors || null); setError(err.errors ? null : err); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <Modal title={`${tr('صلاحية رؤية الشحنات:', 'Shipment Visibility:')} ${branch.name}`} onClose={onClose}>
+      <form onSubmit={submit}>
+        <ErrorBox error={error} />
+        <Field
+          label={tr('ما الشحنات التي يراها هذا الفرع؟', 'Which shipments can this branch see?')}
+          name="shipment_visibility"
+          errors={errors}
+        >
+          <div>
+            {Object.entries(SHIPMENT_VISIBILITY_MODES).map(([value, entry]) => (
+              <label key={value} className="checkbox-line" style={{ alignItems: 'flex-start', marginBottom: 10, cursor: 'pointer' }}>
+                <input
+                  type="radio"
+                  name="shipment_visibility"
+                  value={value}
+                  checked={mode === value}
+                  onChange={() => setMode(value)}
+                  style={{ marginTop: 4 }}
+                />
+                <span>
+                  <strong>{lang === 'en' ? entry.en : entry.ar}</strong>
+                  <span className="hint" style={{ display: 'block', color: 'var(--fy-text-secondary)', fontSize: '0.8rem' }}>
+                    {lang === 'en' ? entry.enDesc : entry.arDesc}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </Field>
+        <div className="btn-row">
+          <button className="btn primary" disabled={busy}>
+            {busy ? tr('جارٍ الحفظ…', 'Saving…') : tr('حفظ', 'Save')}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>{tr('إلغاء', 'Cancel')}</button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -213,6 +315,7 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
     city_id: branch?.city_id || '',
     district_id: branch?.district_id || '',
     manager_employee_id: branch?.manager_employee_id || '',
+    shipment_visibility: normalizeVisibility(branch?.shipment_visibility),
   });
   const [errors, setErrors] = useState(null);
   const [error, setError] = useState(null);
@@ -248,9 +351,36 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
       manager_employee_id: f.manager_employee_id === '' ? null : Number(f.manager_employee_id),
     };
     try {
-      if (branch) await locationsApi.updateBranch(branch.id, body);
-      else await locationsApi.createBranch(body);
-      onDone();
+      if (branch) {
+        await locationsApi.updateBranch(branch.id, body);
+        // Visibility has its own endpoint; only call it when it changed.
+        if (f.shipment_visibility !== normalizeVisibility(branch.shipment_visibility)) {
+          await locationsApi.updateBranchVisibility(branch.id, f.shipment_visibility);
+        }
+        onDone();
+      } else {
+        const created = await locationsApi.createBranch(body);
+        // A new branch defaults to 'own' server-side; apply any other
+        // chosen mode through the visibility endpoint.
+        if (f.shipment_visibility !== 'own') {
+          const createdId = created?.data?.id ?? created?.id;
+          try {
+            if (createdId == null) throw new Error('missing branch id');
+            await locationsApi.updateBranchVisibility(createdId, f.shipment_visibility);
+          } catch {
+            // The branch exists now — close with a warning instead of
+            // keeping the form open, where resubmitting would create
+            // a duplicate branch. The admin can set the mode from the
+            // table's «صلاحية الشحنات» action.
+            onDone(tr(
+              'تم إنشاء الفرع، لكن تعذّر ضبط صلاحية رؤية الشحنات — اضبطها من زر «صلاحية الشحنات» في الجدول.',
+              'Branch created, but its shipment visibility could not be set — set it from the "Shipment Visibility" action in the table.',
+            ));
+            return;
+          }
+        }
+        onDone();
+      }
     } catch (err) { setErrors(err.errors || null); setError(err.errors ? null : err); }
     finally { setBusy(false); }
   };
@@ -280,6 +410,14 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
           </Field>
           <Field label={tr('مدير الفرع (موظف)', 'Branch Manager (Employee)')} name="manager_employee_id" errors={errors}>
             <Select name="manager_employee_id" value={f.manager_employee_id} onChange={set('manager_employee_id')} placeholder={tr('بدون مدير', 'No manager')} options={optionsFromList(employees, 'id', (emp) => empName(emp.id))} />
+          </Field>
+          <Field
+            label={tr('صلاحية رؤية الشحنات', 'Shipment Visibility')}
+            name="shipment_visibility"
+            errors={errors}
+            hint={visibilityDescription(f.shipment_visibility, lang)}
+          >
+            <Select name="shipment_visibility" value={f.shipment_visibility} onChange={set('shipment_visibility')} options={visibilityOptions(lang)} />
           </Field>
         </div>
         <Field label={tr('موقع الفرع على الخريطة (اختياري)', 'Branch Location on Map (Optional)')} name="latitude" errors={errors}>
