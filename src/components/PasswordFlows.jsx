@@ -32,7 +32,7 @@ export function ForgotPasswordForm({ onBack }) {
   const reset = async (e) => {
     e.preventDefault();
     if (password !== confirm) {
-      setErrors({ password_confirmation: ['تأكيد كلمة المرور غير متطابق'] });
+      setErrors({ new_password_confirmation: ['تأكيد كلمة المرور غير متطابق'] });
       return;
     }
     setBusy(true); setError(null); setErrors(null);
@@ -77,12 +77,12 @@ export function ForgotPasswordForm({ onBack }) {
         <input name="code" className="form-control shadow-none" value={code}
           onChange={(e) => setCode(e.target.value)} dir="ltr" required />
       </Field>
-      <Field label="كلمة المرور الجديدة" name="password" errors={errors}>
-        <PasswordInput name="password" value={password} onChange={(e) => setPassword(e.target.value)}
+      <Field label="كلمة المرور الجديدة" name="new_password" errors={errors}>
+        <PasswordInput name="new_password" value={password} onChange={(e) => setPassword(e.target.value)}
           autoComplete="new-password" required />
       </Field>
-      <Field label="تأكيد كلمة المرور" name="password_confirmation" errors={errors}>
-        <PasswordInput name="password_confirmation" value={confirm} onChange={(e) => setConfirm(e.target.value)}
+      <Field label="تأكيد كلمة المرور" name="new_password_confirmation" errors={errors}>
+        <PasswordInput name="new_password_confirmation" value={confirm} onChange={(e) => setConfirm(e.target.value)}
           autoComplete="new-password" required />
       </Field>
       <button type="submit" className="btn primary w-100 py-2 mt-1" disabled={busy}>
@@ -107,7 +107,7 @@ export function ChangePasswordForm() {
   const submit = async (e) => {
     e.preventDefault();
     if (password !== confirm) {
-      setErrors({ password_confirmation: ['تأكيد كلمة المرور غير متطابق'] });
+      setErrors({ new_password_confirmation: ['تأكيد كلمة المرور غير متطابق'] });
       return;
     }
     setBusy(true); setError(null); setErrors(null); setDone(false);
@@ -129,12 +129,12 @@ export function ChangePasswordForm() {
         <PasswordInput name="current_password" value={current} onChange={(e) => setCurrent(e.target.value)}
           autoComplete="current-password" required />
       </Field>
-      <Field label="كلمة المرور الجديدة" name="password" errors={errors}>
-        <PasswordInput name="password" value={password} onChange={(e) => setPassword(e.target.value)}
+      <Field label="كلمة المرور الجديدة" name="new_password" errors={errors}>
+        <PasswordInput name="new_password" value={password} onChange={(e) => setPassword(e.target.value)}
           autoComplete="new-password" required />
       </Field>
-      <Field label="تأكيد كلمة المرور" name="password_confirmation" errors={errors}>
-        <PasswordInput name="password_confirmation" value={confirm} onChange={(e) => setConfirm(e.target.value)}
+      <Field label="تأكيد كلمة المرور" name="new_password_confirmation" errors={errors}>
+        <PasswordInput name="new_password_confirmation" value={confirm} onChange={(e) => setConfirm(e.target.value)}
           autoComplete="new-password" required />
       </Field>
       <button type="submit" className="btn primary" disabled={busy}>
