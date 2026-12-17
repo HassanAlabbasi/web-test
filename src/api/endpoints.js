@@ -61,6 +61,11 @@ export const locationsApi = {
   createBranch: (body) => api('/branches', { method: 'POST', body }),
   updateBranch: (id, body) => api(`/branches/${id}`, { method: 'PATCH', body }),
   removeBranch: (id) => api(`/branches/${id}`, { method: 'DELETE' }),
+  // Per-branch shipment visibility permission:
+  // PATCH /api/admin/branches/{id}/visibility { shipment_visibility }
+  // with shipment_visibility one of all|own|warehouse|district.
+  updateBranchVisibility: (id, shipmentVisibility) =>
+    api(`/admin/branches/${id}/visibility`, { method: 'PATCH', body: { shipment_visibility: shipmentVisibility } }),
   cities: (page = 1, perPage = 100) => api(`/cities${qs({ page, per_page: perPage })}`),
   createCity: (body) => api('/cities', { method: 'POST', body }),
   updateCity: (id, body) => api(`/cities/${id}`, { method: 'PATCH', body }),

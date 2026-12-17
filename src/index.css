@@ -889,7 +889,8 @@ table.tbl tr.clickable {
   margin-top: 4px;
 }
 
-.field .hint {
+.field .hint,
+.tbl .hint {
   color: var(--fy-text-secondary);
   font-size: 0.75rem;
   margin-top: 4px;
