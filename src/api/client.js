@@ -1,5 +1,5 @@
 // Small fetch wrapper around the ydan-biad Laravel API.
-// - Base URL from VITE_API_BASE_URL (default https://ydan-biad-backend.onrender.com/api)
+// - Base URL from VITE_API_BASE_URL (default https://ydanbiad.onrender.com/api)
 // - Tokens in localStorage; on 401 it tries POST /auth/refresh once and retries.
 // - Error messages are localized at this boundary (see utils/apiErrors):
 //   Arabic UI never receives raw English errors; backend Arabic is kept
@@ -10,7 +10,7 @@ import {
   markAccountSuspendedNotice,
 } from '../utils/apiErrors';
 
-const BASE = (import.meta.env.VITE_API_BASE_URL || 'https://ydan-biad-backend.onrender.com/api').replace(/\/$/, '');
+const BASE = (import.meta.env.VITE_API_BASE_URL || 'https://ydanbiad.onrender.com/api').replace(/\/$/, '');
 
 const LS_ACCESS = 'yb_access_token';
 const LS_REFRESH = 'yb_refresh_token';
