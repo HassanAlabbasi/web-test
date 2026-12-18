@@ -32,20 +32,20 @@ import { useLang } from '../i18n/LanguageContext';
 // Admin-only navigation.
 const ADMIN_NAV = [
   { sectionKey: 'sections.general' },
-  { href: '#/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
-  { href: '#/reports', labelKey: 'nav.reports', icon: BarChart3 },
-  { href: '#/shipments', labelKey: 'nav.shipments', icon: Package },
+  { href: '#/admin/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+  { href: '#/admin/reports', labelKey: 'nav.reports', icon: BarChart3 },
+  { href: '#/admin/shipments', labelKey: 'nav.shipments', icon: Package },
   { sectionKey: 'sections.management' },
-  { href: '#/users', labelKey: 'nav.users', icon: Users },
-  { href: '#/employees', labelKey: 'nav.employees', icon: UserCheck },
-  { href: '#/jobs', labelKey: 'nav.jobs', icon: Briefcase },
-  { href: '#/locations', labelKey: 'nav.locations', icon: MapPin },
-  { href: '#/fleet', labelKey: 'nav.fleet', icon: Truck },
+  { href: '#/admin/users', labelKey: 'nav.users', icon: Users },
+  { href: '#/admin/employees', labelKey: 'nav.employees', icon: UserCheck },
+  { href: '#/admin/jobs', labelKey: 'nav.jobs', icon: Briefcase },
+  { href: '#/admin/locations', labelKey: 'nav.locations', icon: MapPin },
+  { href: '#/admin/fleet', labelKey: 'nav.fleet', icon: Truck },
   { sectionKey: 'sections.operations' },
-  { href: '#/trips', labelKey: 'nav.trips', icon: Navigation },
-  { href: '#/parcel-types', labelKey: 'nav.parcelTypes', icon: Box },
-  { href: '#/schedules', labelKey: 'nav.schedules', icon: CalendarClock },
-  { href: '#/notifications', labelKey: 'nav.notifications', icon: Bell },
+  { href: '#/admin/trips', labelKey: 'nav.trips', icon: Navigation },
+  { href: '#/admin/parcel-types', labelKey: 'nav.parcelTypes', icon: Box },
+  { href: '#/admin/schedules', labelKey: 'nav.schedules', icon: CalendarClock },
+  { href: '#/admin/notifications', labelKey: 'nav.notifications', icon: Bell },
 ];
 
 export default function Layout({ route, children }) {
@@ -251,7 +251,7 @@ export default function Layout({ route, children }) {
 
             <a
               className="fy-icon-btn"
-              href="#/notifications"
+              href="#/admin/notifications"
               title={t('notifications')}
               aria-label={t('notifications')}
             >
