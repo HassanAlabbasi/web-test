@@ -137,7 +137,51 @@ async function doRefresh() {
   return refreshing;
 }
 
-export async function api(path, options = {}) {
+// Double-submit guard: an identical mutating request (same method, path
+// and body) that is already in flight is never sent twice — the second
+// caller awaits the first request's result instead. This covers rapid
+// double clicks / repeated Enter presses that land before React has
+// re-rendered the button as disabled. The entry is cleared as soon as
+// the request settles, so a deliberate retry after success or error
+// always goes through.
+const inFlightMutations = new Map();
+
+function mutationKey(path, options) {
+  const method = (options.method || 'GET').toUpperCase();
+  if (method === 'GET' || method === 'HEAD') return null;
+  let bodyKey = '';
+  if (options.form) {
+    // FormData cannot be stringified; key on field names/values and file
+    // identity (name+size+type) so a double submit of the same form
+    // matches while a different upload does not.
+    const parts = [];
+    for (const [name, value] of options.form.entries()) {
+      parts.push(value instanceof File
+        ? `${name}=file:${value.name}:${value.size}:${value.type}`
+        : `${name}=${value}`);
+    }
+    bodyKey = parts.join('&');
+  } else if (options.body !== undefined) {
+    try { bodyKey = JSON.stringify(options.body); } catch { bodyKey = String(options.body); }
+  }
+  return `${method} ${path} ${bodyKey}`;
+}
+
+export function api(path, options = {}) {
+  const key = mutationKey(path, options);
+  if (key && inFlightMutations.has(key)) return inFlightMutations.get(key);
+  const promise = apiOnce(path, options);
+  if (key) {
+    inFlightMutations.set(key, promise);
+    const clear = () => {
+      if (inFlightMutations.get(key) === promise) inFlightMutations.delete(key);
+    };
+    promise.then(clear, clear);
+  }
+  return promise;
+}
+
+async function apiOnce(path, options = {}) {
   try {
     return await rawRequest(path, options);
   } catch (err) {

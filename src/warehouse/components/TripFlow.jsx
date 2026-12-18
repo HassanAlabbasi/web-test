@@ -88,6 +88,7 @@ export function OtpVerifyForm({ title, hint, onVerify, busy, success, backHref, 
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setErrors(null);
     setError(null);
     try {
@@ -167,6 +168,7 @@ export function TripOtpCard({ title, hint, submitLabel, successTitle, successBod
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     const trip = items.find((t) => String(t.id) === String(tripId));
     setBusy(true); setErrors(null); setError(null); setDone(null);
     try {

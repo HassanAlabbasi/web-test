@@ -43,6 +43,7 @@ export default function Users() {
   const [permUser, setPermUser] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [busyKey, setBusyKey] = useState(null);
 
   const list = useFetch(() => usersApi.list(page, 50), [page]);
   const cities = useFetch(() => locationsApi.cities(1, 100));
@@ -59,7 +60,9 @@ export default function Users() {
     return true;
   }), [items, roleFilter, statusFilter, search]);
 
-  const act = async (fn, okMsg) => {
+  const act = async (key, fn, okMsg) => {
+    if (busyKey) return;
+    setBusyKey(key);
     setActionError(null);
     setNotice(null);
     try {
@@ -68,6 +71,8 @@ export default function Users() {
       list.reload();
     } catch (err) {
       setActionError(err);
+    } finally {
+      setBusyKey(null);
     }
   };
 
@@ -136,17 +141,17 @@ export default function Users() {
                         {u.status !== 'active'
                           ? (
                             <button
-                              className="btn small teal"
-                              onClick={() => act(() => usersApi.activate(u.id), tr(`تم تفعيل حساب ${u.full_name}`, `Activated account for ${u.full_name}`))}
+                              className="btn small teal" disabled={!!busyKey}
+                              onClick={() => act(`activate-${u.id}`, () => usersApi.activate(u.id), tr(`تم تفعيل حساب ${u.full_name}`, `Activated account for ${u.full_name}`))}
                             >
-                              {tr('تفعيل', 'Activate')}
+                              {busyKey === `activate-${u.id}` ? tr('جارٍ التفعيل…', 'Activating…') : tr('تفعيل', 'Activate')}
                             </button>
                           ) : (
                             <button
-                              className="btn small danger"
-                              onClick={() => act(() => usersApi.suspend(u.id), tr(`تم إيقاف حساب ${u.full_name}`, `Suspended account for ${u.full_name}`))}
+                              className="btn small danger" disabled={!!busyKey}
+                              onClick={() => act(`suspend-${u.id}`, () => usersApi.suspend(u.id), tr(`تم إيقاف حساب ${u.full_name}`, `Suspended account for ${u.full_name}`))}
                             >
-                              {tr('إيقاف', 'Suspend')}
+                              {busyKey === `suspend-${u.id}` ? tr('جارٍ الإيقاف…', 'Suspending…') : tr('إيقاف', 'Suspend')}
                             </button>
                           )}
                       </div>
@@ -211,6 +216,7 @@ export function UserDetailModal({ userId, cities, districts, onClose, onChanged,
   const alignStart = lang === 'ar' ? 'right' : 'left';
 
   const act = async (fn, okMsg) => {
+    if (busy) return;
     setBusy(true); setActionError(null); setNotice(null);
     try { await fn(); setNotice(okMsg); onChanged(); detail.reload(); }
     catch (err) { setActionError(err); }
@@ -218,6 +224,7 @@ export function UserDetailModal({ userId, cities, districts, onClose, onChanged,
   };
 
   const remove = async () => {
+    if (busy) return;
     if (!window.confirm(tr(
       `حذف المستخدم ${user.full_name} نهائياً؟ لا يمكن التراجع عن هذا الإجراء.`,
       `Permanently delete user "${user.full_name}"? This action cannot be undone.`,
@@ -360,6 +367,7 @@ function CreateUserModal({ cities, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     if (!front || !back) {
       setErrors({
         ...(!front ? { identity_front_image: [tr('صورة الهوية الأمامية مطلوبة', 'Front identity image is required')] } : {}),
@@ -466,6 +474,7 @@ export function EditUserModal({ user, cities, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError(null);
     setErrors(null);

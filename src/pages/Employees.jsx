@@ -17,6 +17,7 @@ export default function Employees() {
   const [detailUser, setDetailUser] = useState(null);
   const [editUser, setEditUser] = useState(null);
   const [permUser, setPermUser] = useState(null);
+  const [busyKey, setBusyKey] = useState(null);
 
   const list = useFetch(() => employeesApi.list(1, 100));
   const users = useFetch(() => usersApi.list(1, 100));
@@ -40,21 +41,27 @@ export default function Employees() {
 
   const alignStart = lang === 'ar' ? 'right' : 'left';
 
-  const act = async (fn, msg) => {
+  const act = async (key, fn, msg) => {
+    if (busyKey) return;
+    setBusyKey(key);
     setActionError(null);
     try { await fn(); setNotice(msg); users.reload(); list.reload(); }
     catch (err) { setActionError(err); }
+    finally { setBusyKey(null); }
   };
 
   const remove = async (emp) => {
+    if (busyKey) return;
     const empLabel = userById.get(emp.user_id)?.full_name || emp.id;
     if (!window.confirm(tr(`حذف ملف الموظف ${empLabel}؟`, `Delete employee profile "${empLabel}"?`))) return;
+    setBusyKey(`delete-${emp.id}`);
     setActionError(null);
     try {
       await employeesApi.remove(emp.id);
       setNotice(tr('تم حذف ملف الموظف', 'Employee profile deleted'));
       list.reload();
     } catch (err) { setActionError(err); }
+    finally { setBusyKey(null); }
   };
 
   return (
@@ -110,10 +117,10 @@ export default function Employees() {
                           {u && <button className="btn small" onClick={() => setEditUser(u)}>{tr('تعديل الحساب', 'Edit Account')}</button>}
                           {u && <button className="btn small" onClick={() => setPermUser(u)}>{tr('الصلاحيات', 'Permissions')}</button>}
                           {u && (u.status !== 'active'
-                            ? <button className="btn small teal" onClick={() => act(() => usersApi.activate(u.id), tr(`تم تفعيل حساب ${u.full_name}`, `Activated account for ${u.full_name}`))}>{tr('تفعيل الحساب', 'Activate')}</button>
-                            : <button className="btn small danger" onClick={() => act(() => usersApi.suspend(u.id), tr(`تم إيقاف حساب ${u.full_name}`, `Suspended account for ${u.full_name}`))}>{tr('إيقاف الحساب', 'Suspend')}</button>)}
-                          <button className="btn small danger" onClick={() => remove(emp)}>
-                            {tr('حذف', 'Delete')}
+                            ? <button className="btn small teal" disabled={!!busyKey} onClick={() => act(`activate-${u.id}`, () => usersApi.activate(u.id), tr(`تم تفعيل حساب ${u.full_name}`, `Activated account for ${u.full_name}`))}>{busyKey === `activate-${u.id}` ? tr('جارٍ التفعيل…', 'Activating…') : tr('تفعيل الحساب', 'Activate')}</button>
+                            : <button className="btn small danger" disabled={!!busyKey} onClick={() => act(`suspend-${u.id}`, () => usersApi.suspend(u.id), tr(`تم إيقاف حساب ${u.full_name}`, `Suspended account for ${u.full_name}`))}>{busyKey === `suspend-${u.id}` ? tr('جارٍ الإيقاف…', 'Suspending…') : tr('إيقاف الحساب', 'Suspend')}</button>)}
+                          <button className="btn small danger" disabled={!!busyKey} onClick={() => remove(emp)}>
+                            {busyKey === `delete-${emp.id}` ? tr('جارٍ الحذف…', 'Deleting…') : tr('حذف', 'Delete')}
                           </button>
                         </div>
                       </td>
@@ -200,6 +207,7 @@ function EmployeeFormModal({ employee, users, branches, jobs, onClose, onDone })
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError(null);
     setErrors(null);

@@ -19,19 +19,22 @@ export default function BranchEmployees() {
   const [showForm, setShowForm] = useState(false);
   const [viewing, setViewing] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [resetBusy, setResetBusy] = useState(false);
 
   const list = useFetch(() => employeesApi.list(1, 100));
   const { items } = pageOf(list.data);
 
   const resetPassword = async (emp) => {
+    if (resetBusy) return;
     const phone = emp.user?.phone || emp.phone;
     if (!phone) return;
+    setResetBusy(true);
     try {
       await authApi.forgotPassword(phone);
       setNotice('أُرسل رمز إعادة تعيين كلمة المرور برسالة SMS إلى الموظف');
     } catch {
       setNotice('تعذر إرسال رمز إعادة التعيين');
-    }
+    } finally { setResetBusy(false); }
   };
 
   return (
@@ -98,7 +101,7 @@ export default function BranchEmployees() {
             بيانات الموظف للعرض فقط؛ تعديلها من صلاحيات مدير النظام.
           </p>
           <div className="btn-row" style={{ marginTop: 12 }}>
-            <button className="btn" onClick={() => resetPassword(viewing)}>إعادة تعيين كلمة المرور</button>
+            <button className="btn" disabled={resetBusy} onClick={() => resetPassword(viewing)}>{resetBusy ? 'جارٍ الإرسال…' : 'إعادة تعيين كلمة المرور'}</button>
           </div>
         </Modal>
       )}
@@ -142,6 +145,7 @@ function EmployeeFormModal({ branchName, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     if (mode === 'existing') {
       setBusy(true);
       setError(null);

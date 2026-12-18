@@ -13,12 +13,15 @@ export default function ParcelTypes() {
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [form, setForm] = useState(null); // null | {} (new) | type (edit)
+  const [busyId, setBusyId] = useState(null);
 
   const types = useFetch(() => parcelTypesApi.list());
   const typeItems = types.data?.data || [];
 
   const removeType = async (type) => {
+    if (busyId) return;
     if (!window.confirm(tr(`حذف نوع الطرد «${type.name_ar}»؟`, `Delete parcel type "${type.name_en || type.name_ar}"?`))) return;
+    setBusyId(type.id);
     setActionError(null);
     setNotice(null);
     try {
@@ -28,7 +31,7 @@ export default function ParcelTypes() {
     } catch (err) {
       // In-use types come back 422 with the reason — show it as-is.
       setActionError(err);
-    }
+    } finally { setBusyId(null); }
   };
 
   return (
@@ -69,7 +72,7 @@ export default function ParcelTypes() {
                     <td>
                       <div className="btn-row">
                         <button className="btn small" onClick={() => setForm(type)}>{tr('تعديل', 'Edit')}</button>
-                        <button className="btn small danger" onClick={() => removeType(type)}>{tr('حذف', 'Delete')}</button>
+                        <button className="btn small danger" disabled={!!busyId} onClick={() => removeType(type)}>{busyId === type.id ? tr('جارٍ الحذف…', 'Deleting…') : tr('حذف', 'Delete')}</button>
                       </div>
                     </td>
                   </tr>
@@ -111,6 +114,7 @@ function ParcelTypeForm({ type, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null);
     const body = {
       name_ar: f.name_ar.trim(),
@@ -168,6 +172,7 @@ function RequestsSection({ onNotice, onError, onApproved }) {
   const { items, meta } = pageOf(list.data);
 
   const review = async (req, approve) => {
+    if (busyId) return;
     const question = approve
       ? tr(`اعتماد طلب نوع الطرد «${req.requested_name}»؟`, `Approve parcel type request "${req.requested_name}"?`)
       : tr(`رفض طلب نوع الطرد «${req.requested_name}»؟`, `Reject parcel type request "${req.requested_name}"?`);
@@ -238,8 +243,8 @@ function RequestsSection({ onNotice, onError, onApproved }) {
                     <td>
                       {r.status === 'pending' && (
                         <div className="btn-row">
-                          <button className="btn small teal" disabled={busyId === r.id} onClick={() => review(r, true)}>{tr('اعتماد', 'Approve')}</button>
-                          <button className="btn small danger" disabled={busyId === r.id} onClick={() => review(r, false)}>{tr('رفض', 'Reject')}</button>
+                          <button className="btn small teal" disabled={!!busyId} onClick={() => review(r, true)}>{busyId === r.id ? tr('جارٍ التنفيذ…', 'Working…') : tr('اعتماد', 'Approve')}</button>
+                          <button className="btn small danger" disabled={!!busyId} onClick={() => review(r, false)}>{busyId === r.id ? tr('جارٍ التنفيذ…', 'Working…') : tr('رفض', 'Reject')}</button>
                         </div>
                       )}
                     </td>

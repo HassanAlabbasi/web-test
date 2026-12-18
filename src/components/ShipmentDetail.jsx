@@ -22,6 +22,7 @@ export default function ShipmentDetail({ shipment, onClose, actions = null, onCh
   if (!shipment) return null;
 
   const act = async (fn, okMsg, nextStatus) => {
+    if (busy) return;
     setBusy(true); setActionError(null); setNotice(null);
     try {
       const res = await fn();

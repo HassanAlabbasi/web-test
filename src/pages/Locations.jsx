@@ -192,6 +192,7 @@ function BranchesTab() {
   const [permissionsForm, setPermissionsForm] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [busyId, setBusyId] = useState(null);
   const [q, setQ] = useState('');
   const [fCity, setFCity] = useState('');
   const [fDistrict, setFDistrict] = useState('');
@@ -221,16 +222,18 @@ function BranchesTab() {
   const filterDistricts = pageOf(districts.data).items.filter((d) => !fCity || d.city_id === Number(fCity));
 
   const remove = async (b) => {
+    if (busyId) return;
     if (!window.confirm(tr(
       `حذف الفرع «${b.name}»؟ قد لا يمكن حذفه إذا كان مرتبطاً ببيانات أخرى.`,
       `Delete branch "${b.name}"? It may not be deletable if linked to other records.`,
     ))) return;
+    setBusyId(b.id);
     setActionError(null);
     try {
       await locationsApi.removeBranch(b.id);
       setNotice(tr('تم حذف الفرع', 'Branch deleted'));
       list.reload();
-    } catch (err) { setActionError(err); }
+    } catch (err) { setActionError(err); } finally { setBusyId(null); }
   };
 
   return (
@@ -284,7 +287,7 @@ function BranchesTab() {
               <div className="btn-row">
                 <button className="btn small" onClick={() => setPermissionsForm(b)}>{tr('صلاحيات الشحنات', 'Shipment Permissions')}</button>
                 <button className="btn small" onClick={() => setForm(b)}>{tr('تعديل', 'Edit')}</button>
-                <button className="btn small danger" onClick={() => remove(b)}>{tr('حذف', 'Delete')}</button>
+                <button className="btn small danger" disabled={!!busyId} onClick={() => remove(b)}>{busyId === b.id ? tr('جارٍ الحذف…', 'Deleting…') : tr('حذف', 'Delete')}</button>
               </div>
             </td>
           </tr>
@@ -322,6 +325,7 @@ function BranchShipmentPermissionsForm({ branch, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null);
     try {
       await locationsApi.updateBranchShipmentPermissions(branch.id, normalizeShipmentPermissions(permissions));
@@ -388,6 +392,7 @@ function BranchForm({ branch, cities, employees, empName, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null);
     const body = {
       name: f.name,
@@ -502,15 +507,18 @@ function CitiesTab() {
   const [form, setForm] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [busyId, setBusyId] = useState(null);
 
   const remove = async (c) => {
+    if (busyId) return;
     if (!window.confirm(tr(`حذف مدينة «${c.name_ar}»؟`, `Delete city "${locName(c)}"?`))) return;
+    setBusyId(c.id);
     setActionError(null);
     try {
       await locationsApi.removeCity(c.id);
       setNotice(tr('تم حذف المدينة', 'City deleted'));
       list.reload();
-    } catch (err) { setActionError(err); }
+    } catch (err) { setActionError(err); } finally { setBusyId(null); }
   };
 
   return (
@@ -543,7 +551,7 @@ function CitiesTab() {
             <td>
               <div className="btn-row">
                 <button className="btn small" onClick={() => setForm(c)}>{tr('تعديل', 'Edit')}</button>
-                <button className="btn small danger" onClick={() => remove(c)}>{tr('حذف', 'Delete')}</button>
+                <button className="btn small danger" disabled={!!busyId} onClick={() => remove(c)}>{busyId === c.id ? tr('جارٍ الحذف…', 'Deleting…') : tr('حذف', 'Delete')}</button>
               </div>
             </td>
           </tr>
@@ -583,6 +591,7 @@ function DistrictsTab() {
   const [form, setForm] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [busyId, setBusyId] = useState(null);
   const [q, setQ] = useState('');
   const [fPrice, setFPrice] = useState('');
   const filtered = pageOf(list.data).items.filter((d) =>
@@ -590,13 +599,15 @@ function DistrictsTab() {
     && (!fPrice || (fPrice === 'with' ? d.delivery_price != null : d.delivery_price == null)));
 
   const remove = async (d) => {
+    if (busyId) return;
     if (!window.confirm(tr(`حذف مديرية «${d.name_ar}»؟`, `Delete district "${locName(d)}"?`))) return;
+    setBusyId(d.id);
     setActionError(null);
     try {
       await locationsApi.removeDistrict(d.id);
       setNotice(tr('تم حذف المديرية', 'District deleted'));
       list.reload();
-    } catch (err) { setActionError(err); }
+    } catch (err) { setActionError(err); } finally { setBusyId(null); }
   };
 
   return (
@@ -640,7 +651,7 @@ function DistrictsTab() {
             <td>
               <div className="btn-row">
                 <button className="btn small" onClick={() => setForm(d)}>{tr('تعديل', 'Edit')}</button>
-                <button className="btn small danger" onClick={() => remove(d)}>{tr('حذف', 'Delete')}</button>
+                <button className="btn small danger" disabled={!!busyId} onClick={() => remove(d)}>{busyId === d.id ? tr('جارٍ الحذف…', 'Deleting…') : tr('حذف', 'Delete')}</button>
               </div>
             </td>
           </tr>
@@ -668,6 +679,7 @@ function DistrictForm({ district, cities, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null);
     const body = { city_id: Number(f.city_id), name_ar: f.name_ar, name_en: f.name_en || null, code: f.code?.trim() || null, delivery_price: f.delivery_price === '' ? null : Number(f.delivery_price) };
     try {
@@ -723,15 +735,18 @@ function PricesTab() {
   const [form, setForm] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [busyId, setBusyId] = useState(null);
 
   const remove = async (p) => {
+    if (busyId) return;
     if (!window.confirm(tr('حذف سعر الشحن هذا؟', 'Delete this shipping rate?'))) return;
+    setBusyId(p.id);
     setActionError(null);
     try {
       await locationsApi.removePrice(p.id);
       setNotice(tr('تم حذف السعر', 'Shipping rate deleted'));
       list.reload();
-    } catch (err) { setActionError(err); }
+    } catch (err) { setActionError(err); } finally { setBusyId(null); }
   };
 
   return (
@@ -766,7 +781,7 @@ function PricesTab() {
             <td>
               <div className="btn-row">
                 <button className="btn small" onClick={() => setForm(p)}>{tr('تعديل', 'Edit')}</button>
-                <button className="btn small danger" onClick={() => remove(p)}>{tr('حذف', 'Delete')}</button>
+                <button className="btn small danger" disabled={!!busyId} onClick={() => remove(p)}>{busyId === p.id ? tr('جارٍ الحذف…', 'Deleting…') : tr('حذف', 'Delete')}</button>
               </div>
             </td>
           </tr>
@@ -798,6 +813,7 @@ function PriceForm({ price, cities, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null);
     const body = {
       source_city_id: Number(f.source_city_id),
@@ -845,6 +861,7 @@ function SimpleForm({ title, fields, onClose, onSubmit }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null);
     try { await onSubmit(values); }
     catch (err) { setErrors(err.errors || null); setError(err.errors ? null : err); }

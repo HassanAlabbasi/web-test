@@ -43,7 +43,7 @@ export default function ReceiveShipment() {
         <Field label="رقم الشحنة (رقم التتبع)">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="مثال: YB-2026-000123" dir="ltr" style={{ minWidth: 260, textAlign: 'right' }} />
         </Field>
-        <button className="btn primary">بحث</button>
+        <button className="btn primary" disabled={search.loading}>{search.loading ? 'جارٍ البحث…' : 'بحث'}</button>
       </form>
 
       {qApplied && (

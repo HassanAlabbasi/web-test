@@ -22,12 +22,14 @@ export default function Holidays() {
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [busyId, setBusyId] = useState(null);
 
   const list = useFetch(() => schedulesApi.holidays(branchId), [branchId]);
   const { items } = pageOf(list.data);
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null); setNotice(null);
     try {
       await schedulesApi.createHoliday({ date, name });
@@ -41,13 +43,16 @@ export default function Holidays() {
   };
 
   const remove = async (h) => {
+    if (busyId) return;
     if (!window.confirm(`حذف عطلة «${h.name}» بتاريخ ${h.date}؟`)) return;
+    setBusyId(h.id);
     setActionError(null);
     try {
       await schedulesApi.removeHoliday(h.id);
       setNotice('تم حذف العطلة');
       list.reload();
     } catch (err) { setActionError(err); }
+    finally { setBusyId(null); }
   };
 
   return (
@@ -86,7 +91,7 @@ export default function Holidays() {
                   <tr key={h.id}>
                     <td>{fmtDate(h.date)}</td>
                     <td>{h.name}</td>
-                    <td><button className="btn small danger" onClick={() => remove(h)}>حذف</button></td>
+                    <td><button className="btn small danger" disabled={!!busyId} onClick={() => remove(h)}>{busyId === h.id ? 'جارٍ الحذف…' : 'حذف'}</button></td>
                   </tr>
                 ))}
               </tbody>

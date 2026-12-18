@@ -44,7 +44,7 @@ export default function DriverReceipt() {
   );
 
   const submitOtp = async (code) => {
-    if (!otpTrip) return;
+    if (!otpTrip || busy) return;
     setBusy(true); setActionError(null); setNotice(null);
     try {
       if (otpTrip.mode === 'arrive') {
@@ -148,6 +148,7 @@ function OtpModal({ trip, mode, busy, onClose, onSubmit }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setErrors(null);
     await onSubmit(code);
   };

@@ -20,6 +20,7 @@ export default function Notifications() {
   const [readFilter, setReadFilter] = useState('');
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [busyKey, setBusyKey] = useState(null);
   const list = useFetch(
     () => notificationsApi.list(page, 20, {
       q: search.trim() || undefined,
@@ -31,14 +32,17 @@ export default function Notifications() {
   const unread = list.data?.unread_count || 0;
 
   const markRead = async (n) => {
-    if (n.is_read) return;
+    if (n.is_read || busyKey) return;
+    setBusyKey(`read-${n.id}`);
     try {
       await notificationsApi.markRead(n.id);
       list.reload();
     } catch (err) { setActionError(err); }
+    finally { setBusyKey(null); }
   };
 
   const open = async (n) => {
+    if (busyKey) return;
     if (isTransferNotification(n)) {
       await markRead(n);
       window.location.hash = '#/warehouse/transfers';
@@ -48,12 +52,15 @@ export default function Notifications() {
   };
 
   const markAll = async () => {
+    if (busyKey) return;
+    setBusyKey('all');
     setActionError(null);
     try {
       await notificationsApi.markAllRead();
       setNotice('تم تعليم كل الإشعارات كمقروءة');
       list.reload();
     } catch (err) { setActionError(err); }
+    finally { setBusyKey(null); }
   };
 
   return (
@@ -77,9 +84,9 @@ export default function Notifications() {
             options={optionsFrom({ 0: 'غير مقروء', 1: 'مقروء' })}
           />
         </Field>
-        <button className="btn teal with-icon" onClick={markAll} disabled={unread === 0}>
+        <button className="btn teal with-icon" onClick={markAll} disabled={unread === 0 || !!busyKey}>
           <CheckCheck size={16} aria-hidden="true" />
-          تعليم الكل كمقروء
+          {busyKey === 'all' ? 'جارٍ التعليم…' : 'تعليم الكل كمقروء'}
         </button>
         <button
           className="btn icon-only" onClick={() => list.reload()}
@@ -106,7 +113,7 @@ export default function Notifications() {
           </div>
           {!n.is_read && !isTransferNotification(n) && (
             <button
-              className="btn small icon-only" onClick={(e) => { e.stopPropagation(); markRead(n); }}
+              className="btn small icon-only" disabled={!!busyKey} onClick={(e) => { e.stopPropagation(); markRead(n); }}
               title="تعليم كمقروء" aria-label="تعليم كمقروء"
             >
               <Check size={16} aria-hidden="true" />

@@ -40,6 +40,7 @@ export default function WorkingDays() {
   };
 
   const save = async (weekday) => {
+    if (saving !== null) return;
     const d = days[weekday] || DEFAULT_DAY;
     setSaving(weekday);
     setActionError(null);
@@ -107,7 +108,7 @@ export default function WorkingDays() {
                         />
                       </td>
                       <td>
-                        <button className="btn small primary" disabled={saving === w} onClick={() => save(w)}>
+                        <button className="btn small primary" disabled={saving !== null} onClick={() => save(w)}>
                           {saving === w ? 'جارٍ الحفظ…' : 'حفظ'}
                         </button>
                         {errs && (

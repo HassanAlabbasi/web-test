@@ -48,6 +48,7 @@ export default function Couriers() {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null); setNotice(null); setLastShipment(null);
     try {
       const fn = form.kind === 'pickup' ? courierAssignmentApi.assignPickup : courierAssignmentApi.assignDelivery;

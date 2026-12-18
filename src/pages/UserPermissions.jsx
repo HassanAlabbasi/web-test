@@ -99,6 +99,7 @@ export function PermissionsModal({ title, subtitle, fetchOverrides, saveOverride
   });
 
   const save = async () => {
+    if (busy) return;
     setBusy(true); setError(null);
     try {
       await saveOverrides(state);

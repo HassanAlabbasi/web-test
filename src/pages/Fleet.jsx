@@ -34,18 +34,22 @@ function VehiclesTab() {
   const [form, setForm] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [busyId, setBusyId] = useState(null);
   const { items } = pageOf(list.data);
   const driverList = drivers.data?.data || [];
   const driverById = useMemo(() => new Map(driverList.map((d) => [d.id, d])), [driverList]);
 
   const remove = async (v) => {
+    if (busyId) return;
     if (!window.confirm(tr(`حذف المركبة «${v.plate_number}»؟`, `Delete vehicle "${v.plate_number}"?`))) return;
+    setBusyId(v.id);
     setActionError(null);
     try {
       await fleetApi.removeVehicle(v.id);
       setNotice(tr('تم حذف المركبة', 'Vehicle deleted'));
       list.reload();
     } catch (err) { setActionError(err); }
+    finally { setBusyId(null); }
   };
 
   return (
@@ -91,7 +95,7 @@ function VehiclesTab() {
                     <td>
                       <div className="btn-row">
                         <button className="btn small" onClick={() => setForm(v)}>{tr('تعديل', 'Edit')}</button>
-                        <button className="btn small danger" onClick={() => remove(v)}>{tr('حذف', 'Delete')}</button>
+                        <button className="btn small danger" disabled={!!busyId} onClick={() => remove(v)}>{busyId === v.id ? tr('جارٍ الحذف…', 'Deleting…') : tr('حذف', 'Delete')}</button>
                       </div>
                     </td>
                   </tr>
@@ -136,7 +140,10 @@ function VehicleForm({ vehicle, drivers, onClose, onDone }) {
   const [addingType, setAddingType] = useState(false);
   const [newType, setNewType] = useState({ name_ar: '', name_en: '' });
   const [typeError, setTypeError] = useState(null);
+  const [addingBusy, setAddingBusy] = useState(false);
   const addType = async () => {
+    if (addingBusy) return;
+    setAddingBusy(true);
     setTypeError(null);
     try {
       const res = await fleetApi.createVehicleType({
@@ -149,11 +156,12 @@ function VehicleForm({ vehicle, drivers, onClose, onDone }) {
       setNewType({ name_ar: '', name_en: '' });
     } catch (err) {
       setTypeError(err.errors?.name_ar?.[0] || err.message || tr('تعذر إضافة النوع', 'Could not add the type'));
-    }
+    } finally { setAddingBusy(false); }
   };
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null);
     const body = {
       user_id: Number(f.user_id),
@@ -229,8 +237,8 @@ function VehicleForm({ vehicle, drivers, onClose, onDone }) {
               </Field>
             </div>
             <div className="btn-row">
-              <button type="button" className="btn primary" disabled={!newType.name_ar.trim()} onClick={addType}>
-                {tr('إضافة النوع', 'Add Type')}
+              <button type="button" className="btn primary" disabled={!newType.name_ar.trim() || addingBusy} onClick={addType}>
+                {addingBusy ? tr('جارٍ الإضافة…', 'Adding…') : tr('إضافة النوع', 'Add Type')}
               </button>
               <button type="button" className="btn" onClick={() => setAddingType(false)}>{tr('إلغاء', 'Cancel')}</button>
             </div>

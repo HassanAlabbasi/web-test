@@ -49,6 +49,7 @@ export default function BulkTransfer() {
   };
 
   const transfer = async () => {
+    if (busy) return;
     const ids = [...selected];
     if (ids.length === 0) return;
     setBusy(true); setActionError(null); setNotice(null); setWarning(null);

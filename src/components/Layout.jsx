@@ -49,7 +49,7 @@ const ADMIN_NAV = [
 ];
 
 export default function Layout({ route, children }) {
-  const { user, logout } = useAuth();
+  const { user, logout, loggingOut } = useAuth();
   const { lang, toggleLang, t } = useLang();
   const [unread, setUnread] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
@@ -262,7 +262,7 @@ export default function Layout({ route, children }) {
             <button
               type="button"
               className="fy-icon-btn fy-icon-btn-solid"
-              onClick={logout}
+              onClick={logout} disabled={loggingOut}
               title={t('logout')}
               aria-label={t('logout')}
             >

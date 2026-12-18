@@ -59,7 +59,7 @@ const EMPLOYEE_NAV = [
 ];
 
 export default function Layout({ route, children }) {
-  const { user, logout, isBranchManager } = useAuth();
+  const { user, logout, loggingOut, isBranchManager } = useAuth();
   const NAV = isBranchManager ? MANAGER_NAV : EMPLOYEE_NAV;
   const { lang, toggleLang, t } = useLang();
   const [unread, setUnread] = useState(0);
@@ -273,7 +273,7 @@ export default function Layout({ route, children }) {
             <button
               type="button"
               className="fy-icon-btn fy-icon-btn-solid"
-              onClick={logout}
+              onClick={logout} disabled={loggingOut}
               title={t('logout')}
               aria-label={t('logout')}
             >

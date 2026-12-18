@@ -145,6 +145,7 @@ function TripCreateModal({ onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null);
     try {
       await tripsApi.create({
@@ -203,6 +204,7 @@ export function TripDetail({ tripId }) {
   const alignStart = lang === 'ar' ? 'right' : 'left';
 
   const act = async (fn, okMsg) => {
+    if (busy) return;
     setBusy(true);
     setActionError(null);
     setNotice(null);
@@ -212,6 +214,7 @@ export function TripDetail({ tripId }) {
   };
 
   const depart = async () => {
+    if (busy) return;
     setBusy(true);
     setActionError(null);
     setNotice(null);
@@ -227,6 +230,8 @@ export function TripDetail({ tripId }) {
 
   const assign = async (e) => {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
     setAssignErrors(null);
     try {
       await tripsApi.assignShipment(tripId, Number(assignId));
@@ -237,7 +242,7 @@ export function TripDetail({ tripId }) {
     } catch (err) {
       setAssignErrors(err.errors || null);
       if (!err.errors) setActionError(err);
-    }
+    } finally { setBusy(false); }
   };
 
   return (
@@ -329,8 +334,8 @@ export function TripDetail({ tripId }) {
                   errors={assignErrors}
                 />
                 <div className="btn-row" style={{ marginTop: 8 }}>
-                  <button className="btn primary small" disabled={!assignId}>
-                    {tr('إضافة شحنة', 'Assign Shipment')}
+                  <button className="btn primary small" disabled={!assignId || busy}>
+                    {busy ? tr('جارٍ الإضافة…', 'Assigning…') : tr('إضافة شحنة', 'Assign Shipment')}
                   </button>
                 </div>
               </form>
@@ -489,6 +494,7 @@ function ArriveOtpModal({ trip, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null);
     try {
       await tripsApi.arrive(trip.id, code.trim());

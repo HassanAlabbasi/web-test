@@ -16,7 +16,7 @@ const KEEPER_NAV = [
 ];
 
 export default function Layout({ route, children }) {
-  const { user, logout } = useAuth();
+  const { user, logout, loggingOut } = useAuth();
   const [unread, setUnread] = useState(0);
 
   useEffect(() => {
@@ -62,7 +62,7 @@ export default function Layout({ route, children }) {
             <a className="bell" href="#/warehouse/notifications" title="الإشعارات">
               🔔{unread > 0 && <span className="dot">{unread}</span>}
             </a>
-            <button className="btn small" onClick={logout}>تسجيل الخروج</button>
+            <button className="btn small" disabled={loggingOut} onClick={logout}>{loggingOut ? 'جارٍ تسجيل الخروج…' : 'تسجيل الخروج'}</button>
           </div>
         </header>
         <main className="content">{children}</main>

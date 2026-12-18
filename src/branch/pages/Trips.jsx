@@ -130,6 +130,7 @@ function TripCreateModal({ sourceBranchId, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null);
     try {
       const res = await tripsApi.create({
@@ -188,6 +189,7 @@ function TripEditModal({ trip, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null);
     try {
       await tripsApi.update(trip.id, {
@@ -249,6 +251,7 @@ export function TripDetail({ tripId }) {
   const [otp, setOtp] = useState(null); // trip OTP returned by depart
 
   const act = async (fn, okMsg) => {
+    if (busy) return;
     setBusy(true);
     setActionError(null);
     setNotice(null);
@@ -259,6 +262,8 @@ export function TripDetail({ tripId }) {
 
   const assign = async (e) => {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
     setAssignErrors(null);
     try {
       await tripsApi.assignShipment(tripId, Number(assignId));
@@ -269,7 +274,7 @@ export function TripDetail({ tripId }) {
     } catch (err) {
       setAssignErrors(err.errors || null);
       if (!err.errors) setActionError(err);
-    }
+    } finally { setBusy(false); }
   };
 
   const depart = async () => {
@@ -365,7 +370,7 @@ export function TripDetail({ tripId }) {
                       )}
                     </Field>
                   </div>
-                  <button className="btn primary small" disabled={!assignId}>إضافة شحنة</button>
+                  <button className="btn primary small" disabled={!assignId || busy}>{busy ? 'جارٍ الإضافة…' : 'إضافة شحنة'}</button>
                 </div>
               </form>
             )}
@@ -434,6 +439,7 @@ function ArriveModal({ onClose, onSubmit, busy }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setErrors(null);
     // Errors surface through the page-level action error; the modal stays
     // open on failure (arrive() only closes it on success).
