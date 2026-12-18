@@ -132,6 +132,7 @@ export function HandoverVerify({ tripId }) {
   const [success, setSuccess] = useState(null);
 
   const verify = async (code) => {
+    if (busy) return;
     setBusy(true);
     try {
       await tripsApi.verifyDriverHandover(tripId, code);

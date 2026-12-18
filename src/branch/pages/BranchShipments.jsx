@@ -170,6 +170,7 @@ function CourierAssignModal({ shipment, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null);
     try {
       const fn = kind === 'pickup' ? courierAssignmentApi.assignPickup : courierAssignmentApi.assignDelivery;

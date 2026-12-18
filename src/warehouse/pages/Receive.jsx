@@ -128,6 +128,7 @@ export function ReceiveVerify({ tripId }) {
   const [success, setSuccess] = useState(null);
 
   const verify = async (code) => {
+    if (busy) return;
     setBusy(true);
     try {
       await tripsApi.arrive(tripId, code);

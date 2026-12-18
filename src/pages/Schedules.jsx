@@ -46,6 +46,7 @@ function HolidaysTab() {
   const [showForm, setShowForm] = useState(false);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [busyId, setBusyId] = useState(null);
 
   const list = useFetch(
     () => holidaysApi.list(branchFilter && branchFilter !== 'global' ? { branch_id: branchFilter } : {}),
@@ -55,13 +56,16 @@ function HolidaysTab() {
   const items = branchFilter === 'global' ? all.filter((h) => h.branch_id == null) : all;
 
   const remove = async (h) => {
+    if (busyId) return;
     if (!window.confirm(tr(`حذف عطلة «${h.name}» في ${fmtDate(h.date, lang)}؟`, `Delete holiday "${h.name}" on ${fmtDate(h.date, lang)}?`))) return;
+    setBusyId(h.id);
     setActionError(null);
     try {
       await holidaysApi.remove(h.id);
       setNotice(tr('تم حذف العطلة', 'Holiday deleted'));
       list.reload();
     } catch (err) { setActionError(err); }
+    finally { setBusyId(null); }
   };
 
   return (
@@ -112,8 +116,8 @@ function HolidaysTab() {
                         : (byId.get(h.branch_id)?.name || tr('فرع غير معروف', 'Unknown Branch'))}
                     </td>
                     <td>
-                      <button className="btn small danger" onClick={() => remove(h)}>
-                        {tr('حذف', 'Delete')}
+                      <button className="btn small danger" disabled={!!busyId} onClick={() => remove(h)}>
+                        {busyId === h.id ? tr('جارٍ الحذف…', 'Deleting…') : tr('حذف', 'Delete')}
                       </button>
                     </td>
                   </tr>
@@ -146,6 +150,7 @@ function HolidayFormModal({ branches, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null);
     try {
       await holidaysApi.create({
@@ -266,6 +271,7 @@ function WorkingDayRow({ branchId, day }) {
   const dirty = isOpen !== !!day.is_open || openTime !== (day.open_time || '08:00') || closeTime !== (day.close_time || '16:00');
 
   const save = async () => {
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null); setNotice(null);
     try {
       await workingDaysApi.save({

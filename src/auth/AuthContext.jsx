@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { authApi } from '../api/endpoints';
 import { tokenStore } from '../api/client';
 import { ACCOUNT_SUSPENDED_EVENT } from '../utils/apiErrors';
@@ -101,11 +101,18 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
+  const [loggingOut, setLoggingOut] = useState(false);
+  const loggingOutRef = useRef(false);
   const logout = useCallback(async () => {
+    if (loggingOutRef.current) return;
+    loggingOutRef.current = true;
+    setLoggingOut(true);
     try { await authApi.logout(); } catch { /* session may already be gone */ }
     tokenStore.clear();
     setUser(null);
     window.location.hash = '#/login';
+    loggingOutRef.current = false;
+    setLoggingOut(false);
   }, []);
 
   const refreshUser = useCallback(async () => {
@@ -122,6 +129,7 @@ export function AuthProvider({ children }) {
         user,
         login,
         logout,
+        loggingOut,
         refreshUser,
         isAdmin: user?.role === 'admin',
         isBranchManager: user?.role === 'branch_manager',

@@ -37,6 +37,7 @@ export default function ShipmentActions({ shipment, onChanged }) {
   const canTransfer = s.status === 'at_source_branch';
 
   const run = async (fn, okMsg, after) => {
+    if (busy) return;
     setBusy(true); setActionError(null); setNotice(null);
     try {
       const res = await fn();

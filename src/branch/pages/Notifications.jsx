@@ -9,25 +9,31 @@ export default function Notifications() {
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [busyKey, setBusyKey] = useState(null);
   const list = useFetch(() => notificationsApi.list(page, 20), [page]);
   const { items, meta } = pageOf(list.data);
   const unread = list.data?.unread_count || 0;
 
   const markRead = async (n) => {
-    if (n.is_read) return;
+    if (n.is_read || busyKey) return;
+    setBusyKey(`read-${n.id}`);
     try {
       await notificationsApi.markRead(n.id);
       list.reload();
     } catch (err) { setActionError(err); }
+    finally { setBusyKey(null); }
   };
 
   const markAll = async () => {
+    if (busyKey) return;
+    setBusyKey('all');
     setActionError(null);
     try {
       await notificationsApi.markAllRead();
       setNotice('تم تعليم كل الإشعارات كمقروءة');
       list.reload();
     } catch (err) { setActionError(err); }
+    finally { setBusyKey(null); }
   };
 
   return (
@@ -37,9 +43,9 @@ export default function Notifications() {
       {notice && <div className="alert ok">{notice}</div>}
       <ErrorBox error={actionError} />
       <div className="toolbar">
-        <button className="btn teal with-icon" onClick={markAll} disabled={unread === 0}>
+        <button className="btn teal with-icon" onClick={markAll} disabled={unread === 0 || !!busyKey}>
           <CheckCheck size={16} aria-hidden="true" />
-          تعليم الكل كمقروء
+          {busyKey === 'all' ? 'جارٍ التعليم…' : 'تعليم الكل كمقروء'}
         </button>
         <button
           className="btn icon-only" onClick={() => list.reload()}
@@ -61,7 +67,7 @@ export default function Notifications() {
           </div>
           {!n.is_read && (
             <button
-              className="btn small icon-only" onClick={() => markRead(n)}
+              className="btn small icon-only" disabled={!!busyKey} onClick={() => markRead(n)}
               title="تعليم كمقروء" aria-label="تعليم كمقروء"
             >
               <Check size={16} aria-hidden="true" />

@@ -12,12 +12,15 @@ export default function Jobs() {
   const [permissionsJob, setPermissionsJob] = useState(null);
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [busyId, setBusyId] = useState(null);
 
   const list = useFetch(() => jobsApi.list(1, 100));
   const { items } = pageOf(list.data);
 
   const remove = async (job) => {
+    if (busyId) return;
     if (!window.confirm(tr(`حذف وظيفة «${job.name}»؟`, `Delete job title "${job.name}"?`))) return;
+    setBusyId(job.id);
     setActionError(null);
     setNotice(null);
     try {
@@ -27,7 +30,7 @@ export default function Jobs() {
     } catch (err) {
       const guard = err.errors?.job?.[0];
       setActionError(guard ? new Error(guard) : err);
-    }
+    } finally { setBusyId(null); }
   };
 
   return (
@@ -70,8 +73,8 @@ export default function Jobs() {
                         <button className="btn small" onClick={() => setPermissionsJob(job)}>
                           {tr('الصلاحيات', 'Permissions')}
                         </button>
-                        <button className="btn small danger" onClick={() => remove(job)}>
-                          {tr('حذف', 'Delete')}
+                        <button className="btn small danger" disabled={!!busyId} onClick={() => remove(job)}>
+                          {busyId === job.id ? tr('جارٍ الحذف…', 'Deleting…') : tr('حذف', 'Delete')}
                         </button>
                       </div>
                     </td>
@@ -116,6 +119,7 @@ function JobFormModal({ job, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError(null);
     setErrors(null);

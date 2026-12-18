@@ -67,6 +67,7 @@ export default function EmployeeCreateShipment() {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null); setCreated(null);
     const body = {
       customer_id: Number(form.customer_id),

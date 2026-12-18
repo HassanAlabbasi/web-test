@@ -18,6 +18,7 @@ export function ForgotPasswordForm({ onBack }) {
 
   const sendCode = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null);
     try {
       await authApi.forgotPassword(phone);
@@ -30,6 +31,7 @@ export function ForgotPasswordForm({ onBack }) {
 
   const reset = async (e) => {
     e.preventDefault();
+    if (busy) return;
     if (password !== confirm) {
       setErrors({ new_password_confirmation: ['تأكيد كلمة المرور غير متطابق'] });
       return;
@@ -105,6 +107,7 @@ export function ChangePasswordForm() {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     if (password !== confirm) {
       setErrors({ new_password_confirmation: ['تأكيد كلمة المرور غير متطابق'] });
       return;

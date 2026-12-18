@@ -67,7 +67,7 @@ export function TransfersList() {
   // confirm endpoint — one POST per transfer, in sequence, with a per-item
   // result so a single failure does not hide the others.
   const confirmSelected = async () => {
-    if (selected.length === 0) return;
+    if (confirming || selected.length === 0) return;
     setConfirming(true);
     setConfirmResults(null);
     setActionError(null);
@@ -211,6 +211,7 @@ export function TransferDetail({ transferId }) {
   const [done, setDone] = useState(null);
 
   const confirm = async () => {
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {

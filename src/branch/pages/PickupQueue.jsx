@@ -119,6 +119,7 @@ function AssignPickupModal({ shipment, places, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setErrors(null);
     try {
       await pickupQueueApi.assign(shipment.id, Number(courierId));
