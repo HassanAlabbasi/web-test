@@ -67,8 +67,9 @@ function handleAccountSuspended() {
   if (window.location.hash !== '#/login') window.location.hash = '#/login';
 }
 
-async function rawRequest(path, { method = 'GET', body, form, auth = true } = {}) {
+async function rawRequest(path, { method = 'GET', body, form, auth = true, idempotencyKey } = {}) {
   const headers = { Accept: 'application/json' };
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
   if (auth && tokenStore.access) headers.Authorization = `Bearer ${tokenStore.access}`;
   let payload;
   if (form) {
@@ -167,10 +168,89 @@ function mutationKey(path, options) {
   return `${method} ${path} ${bodyKey}`;
 }
 
+// Creation POSTs protected by the backend `idempotent` middleware
+// (EnsureIdempotency): the client sends one Idempotency-Key (UUID)
+// per form submission and reuses it ONLY when retrying that same
+// submission. Here a submission is identified by method+path+body:
+// the first attempt mints a UUID, a retry with the identical payload
+// (double click that escaped the button guard, network timeout where
+// the server may already have created the record, 409-while-processing
+// retry) reuses it so the backend replays the first response instead
+// of creating a duplicate, editing the payload mints a fresh key
+// (reusing a key with a different payload is a backend 409), and a
+// successful creation clears the key so a later legitimate identical
+// creation (e.g. a second identical shipment) gets a fresh UUID.
+// Callers may pass an explicit `idempotencyKey` to override.
+const CREATION_POST_PATHS = new Set([
+  '/register',
+  '/users',
+  '/jobs',
+  '/admin/parcel-types',
+  '/branches',
+  '/cities',
+  '/districts',
+  '/prices',
+  '/vehicles',
+  '/admin/vehicle-types',
+  '/employees',
+  '/branch-manager/employees',
+  '/branch-manager/employees/existing',
+  '/admin/employees/with-account',
+  '/holidays',
+  '/working-days',
+  '/trips',
+  '/employee/shipments',
+  '/customers',
+  '/parcel-types/request',
+  '/addresses',
+  '/shipments',
+]);
+
+function isCreationPost(path, options) {
+  if ((options.method || 'GET').toUpperCase() !== 'POST') return false;
+  const clean = path.split('?')[0];
+  return CREATION_POST_PATHS.has(clean) || /^\/trips\/\d+\/shipments$/.test(clean);
+}
+
+function newUuid() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+// submission identity (mutationKey) -> Idempotency-Key UUID, kept
+// across failed attempts of that submission, cleared on success.
+const submissionKeys = new Map();
+
 export function api(path, options = {}) {
   const key = mutationKey(path, options);
   if (key && inFlightMutations.has(key)) return inFlightMutations.get(key);
-  const promise = apiOnce(path, options);
+  let effective = options;
+  let submissionId = null;
+  let submissionKey = null;
+  if (options.idempotencyKey) {
+    effective = options;
+  } else if (key && isCreationPost(path, options)) {
+    submissionId = key;
+    submissionKey = submissionKeys.get(key) || newUuid();
+    submissionKeys.set(key, submissionKey);
+    effective = { ...options, idempotencyKey: submissionKey };
+  }
+  const promise = apiOnce(path, effective);
+  if (submissionId) {
+    // Success ends the submission: the next identical form is a new
+    // creation and must mint a fresh key. Errors keep the key so the
+    // retry of this submission reuses it.
+    promise.then(() => {
+      if (submissionKeys.get(submissionId) === submissionKey) {
+        submissionKeys.delete(submissionId);
+      }
+    }, () => {});
+  }
   if (key) {
     inFlightMutations.set(key, promise);
     const clear = () => {
