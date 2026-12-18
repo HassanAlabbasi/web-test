@@ -1630,3 +1630,162 @@ button.date-icon-btn:hover {
   padding-top: 10px;
   border-top: 1px solid var(--fy-border-color);
 }
+
+/* ===== Unified app: console-specific rules preserved from the
+   branch-manager and warehouse-keeper consoles ===== */
+/* from branch-manager console */
+.bell { position: relative; text-decoration: none; }
+
+/* from branch-manager console */
+.bell .dot { position: absolute; top: -6px; inset-inline-end: -8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+
+/* from branch-manager console */
+.fy-password-wrap { position: relative; }
+
+/* from branch-manager console */
+.fy-password-wrap input { padding-inline-end: 42px !important; }
+
+/* from branch-manager console */
+.fy-password-eye { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: none; border-radius: 8px; background: transparent; color: var(--fy-text-secondary); display: inline-flex; align-items: center; justify-content: center; }
+
+/* from branch-manager console */
+.fy-password-eye:hover { background: var(--fy-bg-hover); color: var(--fy-brand-text); }
+
+/* from branch-manager console */
+.fy-dropzone { border: 2px dashed var(--fy-border-strong); border-radius: 12px; background: var(--fy-bg-subtle); transition: border-color .15s ease, background-color .15s ease; }
+
+/* from branch-manager console */
+.fy-dropzone:hover, .fy-dropzone.dragging { border-color: var(--fy-brand-primary); background: var(--fy-brand-primary-soft); }
+
+/* from branch-manager console */
+.fy-dropzone.has-image { border-style: solid; }
+
+/* from branch-manager console */
+.fy-dropzone-input { display: none; }
+
+/* from branch-manager console */
+.fy-dropzone-empty { width: 100%; border: none; background: transparent; padding: 18px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--fy-text-secondary); }
+
+/* from branch-manager console */
+.fy-dropzone-icon { width: 44px; height: 44px; border-radius: 50%; background: var(--fy-brand-primary-soft); color: var(--fy-brand-text); display: inline-flex; align-items: center; justify-content: center; }
+
+/* from branch-manager console */
+.fy-dropzone-title { font-size: .84rem; font-weight: 700; color: var(--fy-text-primary); display: inline-flex; align-items: center; gap: 6px; }
+
+/* from branch-manager console */
+.fy-dropzone-hint { font-size: .74rem; color: var(--fy-text-muted); }
+
+/* from branch-manager console */
+.fy-dropzone-preview { display: flex; align-items: center; gap: 12px; padding: 10px; }
+
+/* from branch-manager console */
+.fy-dropzone-preview img { width: 84px; height: 60px; object-fit: cover; border-radius: 9px; border: 1px solid var(--fy-border-color); flex-shrink: 0; }
+
+/* from branch-manager console */
+.fy-dropzone-meta { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+
+/* from branch-manager console */
+.fy-dropzone-name { font-size: .8rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* from branch-manager console */
+.fy-dropzone-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* from branch-manager console */
+.fy-dropzone-actions .btn { display: inline-flex; align-items: center; gap: 5px; }
+
+/* from branch-manager console */
+.fy-datepicker { position: relative; }
+
+/* from branch-manager console */
+.fy-date-input { cursor: pointer; text-align: left; }
+
+/* from branch-manager console */
+.fy-calendar { position: absolute; top: calc(100% + 6px); inset-inline-start: 0; z-index: 1080; width: 292px; max-width: 92vw; background: var(--fy-bg-card); border: 1px solid var(--fy-border-strong); border-radius: 14px; box-shadow: 0 18px 40px rgba(15,23,42,.18); padding: 12px; }
+
+/* from branch-manager console */
+.fy-calendar-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+
+/* from branch-manager console */
+.fy-calendar-nav { width: 32px; height: 32px; flex-shrink: 0; border: 1px solid var(--fy-border-color); border-radius: 8px; background: var(--fy-bg-subtle); color: var(--fy-text-secondary); display: inline-flex; align-items: center; justify-content: center; }
+
+/* from branch-manager console */
+.fy-calendar-nav:hover { color: var(--fy-brand-text); border-color: var(--fy-brand-primary); }
+
+/* from branch-manager console */
+.fy-calendar-select { flex: 1; min-width: 0; padding: 6px 8px !important; border: 1px solid var(--fy-border-strong); border-radius: 8px; background: var(--fy-bg-card); color: var(--fy-text-primary); font-weight: 700; font-size: .84rem; }
+
+/* from branch-manager console */
+.fy-calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+
+/* from branch-manager console */
+.fy-calendar-weekdays span { text-align: center; font-size: .7rem; font-weight: 700; color: var(--fy-text-muted); padding: 4px 0; }
+
+/* from branch-manager console */
+.fy-calendar-day { border: none; background: transparent; border-radius: 8px; padding: 7px 0; font-size: .84rem; color: var(--fy-text-primary); font-variant-numeric: tabular-nums; }
+
+/* from branch-manager console */
+.fy-calendar-day:hover { background: var(--fy-brand-primary-soft); color: var(--fy-brand-text); }
+
+/* from branch-manager console */
+.fy-calendar-day.today { box-shadow: inset 0 0 0 1.5px var(--fy-brand-primary); font-weight: 800; }
+
+/* from branch-manager console */
+.fy-calendar-day.selected { background: var(--fy-brand-primary); color: #fff; font-weight: 800; }
+
+/* from branch-manager console */
+.fy-calendar-foot { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--fy-border-color); }
+
+/* from warehouse-keeper console */
+.sidebar .brand .logo { font-size: 22px; font-weight: 800; }
+
+/* from warehouse-keeper console */
+.sidebar .brand .logo span { color: var(--orange); }
+
+/* from warehouse-keeper console */
+table.tbl tr.clickable:hover { background: #fff7f2; }
+
+/* from warehouse-keeper console */
+.modal { background: #fff; border-radius: 14px; width: 100%; max-width: 640px; padding: 22px; }
+
+/* from warehouse-keeper console */
+.modal.wide { max-width: 860px; }
+
+/* from warehouse-keeper console */
+.login-card .brand .logo span { color: var(--orange); }
+
+/* from warehouse-keeper console */
+.otp-input {
+  font-size: 22px; font-weight: 800; letter-spacing: 10px; text-align: center;
+}
+
+/* from warehouse-keeper console */
+.success-hero { text-align: center; padding: 36px 22px; max-width: 560px; margin: 0 auto; }
+
+/* from warehouse-keeper console */
+.success-mark {
+  width: 64px; height: 64px; margin: 0 auto; border-radius: 50%;
+  background: var(--ok-bg); color: var(--ok); font-size: 34px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* from warehouse-keeper console */
+.notif-item.clickable { cursor: pointer; }
+
+/* from warehouse-keeper console */
+.notif-item.clickable:hover { background: #fff7f2; }
+
+/* from warehouse-keeper console */
+.password-wrap { position: relative; }
+
+/* from warehouse-keeper console */
+.password-wrap input { width: 100%; padding-inline-end: 42px; box-sizing: border-box; }
+
+/* from warehouse-keeper console */
+.password-eye {
+  position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; cursor: pointer; color: var(--muted);
+  display: flex; align-items: center; padding: 6px; border-radius: 8px;
+}
+
+/* from warehouse-keeper console */
+.password-eye:hover { color: var(--text, inherit); background: rgba(0,0,0,.05); }

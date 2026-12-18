@@ -52,7 +52,7 @@ const TRANSLATIONS = {
       close: 'إغلاق',
     },
     login: {
-      subtitle: 'لوحة تحكم مدير النظام',
+      subtitle: 'لوحة التحكم الموحّدة',
       phoneLabel: 'رقم الهاتف',
       passwordLabel: 'كلمة المرور',
       submit: 'تسجيل الدخول',
@@ -152,7 +152,7 @@ const TRANSLATIONS = {
       close: 'Close',
     },
     login: {
-      subtitle: 'System Admin Console',
+      subtitle: 'Unified Console',
       phoneLabel: 'Phone Number',
       passwordLabel: 'Password',
       submit: 'Sign In',

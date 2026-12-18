@@ -64,7 +64,7 @@ export function TripsList() {
               </thead>
               <tbody>
                 {items.map((t) => (
-                  <tr key={t.id} className="clickable" onClick={() => { window.location.hash = `#/trips/${t.id}`; }}>
+                  <tr key={t.id} className="clickable" onClick={() => { window.location.hash = `#/admin/trips/${t.id}`; }}>
                     <td>{t.trip_number || '—'}</td>
                     <td>{byId.get(t.source_branch_id) || tr('فرع غير معروف', 'Unknown Branch')}</td>
                     <td>{byId.get(t.destination_branch_id) || tr('فرع غير معروف', 'Unknown Branch')}</td>
@@ -243,7 +243,7 @@ export function TripDetail({ tripId }) {
   return (
     <div>
       <div style={{ marginBottom: 10 }}>
-        <a href="#/trips">{tr('→ عودة إلى الرحلات', '← Back to Trips')}</a>
+        <a href="#/admin/trips">{tr('→ عودة إلى الرحلات', '← Back to Trips')}</a>
       </div>
       <h1 className="page-title">{tr('تفاصيل الرحلة', 'Trip Details')} {trip?.trip_number || ''}</h1>
       {notice && <div className="alert ok">{notice}</div>}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Globe } from 'lucide-react';
-import { useAuth } from '../auth/AuthContext';
+import { useAuth, homeRouteForRole } from '../auth/AuthContext';
 import { Field } from '../components/ui';
 import { PasswordInput } from '../components/fields';
 import { useLang } from '../i18n/LanguageContext';
@@ -39,8 +39,8 @@ export default function Login() {
     setSuspendedNotice(false);
     setFieldErrors(null);
     try {
-      await login(phone, password);
-      window.location.hash = '#/dashboard';
+      const signedIn = await login(phone, password);
+      window.location.hash = homeRouteForRole(signedIn?.role);
     } catch (err) {
       // Arabic UI never shows raw English errors; wrong phone/password
       // is one generic message, suspended accounts say so (apiErrors).

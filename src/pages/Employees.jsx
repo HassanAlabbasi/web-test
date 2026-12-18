@@ -128,7 +128,7 @@ export default function Employees() {
 
       <div className="page-sub" style={{ marginTop: 18 }}>
         {tr('تُدار المسميات الوظيفية من ', 'Job titles are managed on the ')}
-        <a href="#/jobs">{tr('صفحة الوظائف', 'Jobs page')}</a>
+        <a href="#/admin/jobs">{tr('صفحة الوظائف', 'Jobs page')}</a>
         {tr(' — وتظهر هنا في نموذج الموظف.', ' — and appear in the employee form.')}
       </div>
 
