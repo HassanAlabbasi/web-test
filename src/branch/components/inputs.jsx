@@ -126,7 +126,7 @@ function parseISO(v) {
 // Arabic RTL calendar popover; value stays YYYY-MM-DD. onChange receives a
 // synthetic { target: { name, value } } event so existing set('field')
 // handlers and (e) => setDate(e.target.value) keep working unchanged.
-export function DatePicker({ name, value, onChange, required, placeholder = 'YYYY-MM-DD' }) {
+export function DatePicker({ name, value, onChange, required, placeholder = 'اختر التاريخ' }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
   const selected = parseISO(value);

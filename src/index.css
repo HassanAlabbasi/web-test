@@ -168,7 +168,7 @@ textarea {
   bottom: 0;
   width: var(--fy-sidebar-width);
   flex-shrink: 0;
-  background: linear-gradient(180deg, var(--fy-brand-primary) 0%, var(--fy-brand-primary-dark) 100%);
+  background: var(--fy-brand-primary);
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -446,7 +446,7 @@ textarea {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--fy-brand-primary), var(--fy-brand-primary-dark));
+  background: var(--fy-brand-primary);
   color: #ffffff;
   font-weight: 800;
   font-size: 0.88rem;
@@ -1231,8 +1231,7 @@ table.tbl.perm-matrix input[type='checkbox']:disabled {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: radial-gradient(circle at top right, rgba(253, 92, 1, 0.14), transparent 45%),
-    var(--fy-bg-canvas);
+  background: var(--fy-bg-canvas);
   position: relative;
 }
 
@@ -1789,3 +1788,270 @@ table.tbl tr.clickable:hover { background: #fff7f2; }
 
 /* from warehouse-keeper console */
 .password-eye:hover { color: var(--text, inherit); background: rgba(0,0,0,.05); }
+
+/* ==========================================================================
+   Branch-manager interface improvements (2026-12-19)
+   Couriers assignment, branch profile, employees + add-employee form.
+   Flat brand colours only, Almarai, RTL-first (frontend-design amendment).
+   ========================================================================== */
+
+.ui-card-heading {
+  font-size: 1rem;
+  font-weight: 800;
+  margin: 0 0 14px;
+}
+
+.ui-card-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.ui-card-head-row .ui-card-heading { margin: 0; }
+
+/* Summary stats above the courier assignment form */
+.ui-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.ui-stat {
+  background-color: var(--fy-bg-card);
+  border: 1px solid var(--fy-border-color);
+  border-inline-start: 3px solid var(--fy-brand-primary);
+  border-radius: var(--fy-card-radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ui-stat-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--fy-text-secondary);
+}
+
+.ui-stat-value {
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--fy-text-primary);
+}
+
+.ui-stat-value-sm { font-size: 1.05rem; padding-top: 5px; }
+
+.ui-stat-note {
+  font-size: 0.76rem;
+  color: var(--fy-text-secondary);
+}
+
+/* Banner with a call to action (e.g. no couriers yet) */
+.ui-cta-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ui-cta-banner .btn { text-decoration: none; }
+
+/* Search row inside a form field */
+.ui-search-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ui-search-row input[type='search'] { flex: 1; min-width: 0; }
+.ui-search-row .btn { flex-shrink: 0; }
+
+/* Selected assignment summary before submitting */
+.ui-summary-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background-color: var(--fy-brand-primary-soft);
+  border: 1px solid rgba(253, 92, 1, 0.22);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 0.86rem;
+  margin-bottom: 14px;
+}
+
+.ui-summary-note { color: var(--fy-text-secondary); font-size: 0.8rem; }
+
+.ui-form-actions {
+  border-top: 1px solid var(--fy-border-color);
+  padding-top: 14px;
+  margin-top: 4px;
+}
+
+/* Assignment rules as quiet cards */
+.ui-rule-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.ui-rule {
+  border: 1px solid var(--fy-border-color);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background-color: var(--fy-bg-card);
+}
+
+.ui-rule strong { font-size: 0.9rem; }
+.ui-rule span { font-size: 0.82rem; color: var(--fy-text-secondary); line-height: 1.7; }
+
+/* Branch profile facts */
+.ui-fact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px 20px;
+  margin-bottom: 14px;
+}
+
+.ui-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-bottom: 1px solid var(--fy-border-color);
+  padding-bottom: 10px;
+}
+
+.ui-fact-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--fy-text-secondary);
+}
+
+.ui-fact-value { font-size: 0.95rem; font-weight: 700; overflow-wrap: anywhere; }
+.ui-fact-value a { color: var(--fy-brand-text); }
+.ui-fact-missing { font-size: 0.84rem; color: var(--fy-text-secondary); }
+
+/* Available pickup dates as day cards */
+.ui-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.ui-date-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.ui-date-card {
+  border: 1px solid var(--fy-border-color);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background-color: var(--fy-bg-card);
+}
+
+.ui-date-card.today {
+  border-color: var(--fy-brand-accent);
+  background-color: #dcf7f3;
+}
+
+[data-bs-theme='dark'] .ui-date-card.today { background-color: rgba(33, 199, 177, 0.14); }
+
+.ui-date-weekday { font-size: 0.76rem; font-weight: 700; color: var(--fy-text-secondary); }
+.ui-date-card strong { font-size: 0.9rem; }
+.ui-date-hours { font-size: 0.78rem; color: var(--fy-text-secondary); text-align: right; }
+
+/* Employees list toolbar */
+.ui-list-toolbar { align-items: flex-end; }
+.ui-list-toolbar .ui-search-field { flex: 1 1 260px; }
+.ui-list-toolbar select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--fy-border-strong);
+  border-radius: 10px;
+  background-color: var(--fy-bg-card);
+  color: var(--fy-text-primary);
+}
+.ui-toolbar-end { margin-inline-start: auto; }
+
+/* Add-employee mode switch + form sections */
+.ui-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background-color: var(--fy-bg-hover);
+  border: 1px solid var(--fy-border-color);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 16px;
+}
+
+.ui-segmented button {
+  border: none;
+  background: transparent;
+  color: var(--fy-text-secondary);
+  font-weight: 700;
+  font-size: 0.86rem;
+  padding: 9px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.ui-segmented button.active {
+  background-color: var(--fy-brand-primary);
+  color: #ffffff;
+}
+
+.ui-form-section {
+  font-size: 0.92rem;
+  font-weight: 800;
+  margin: 18px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--fy-border-color);
+}
+
+.ui-form-section:first-of-type { margin-top: 0; }
+
+/* Clearer disabled state so a blocked submit never looks pressable */
+.btn.primary:disabled {
+  background-color: var(--fy-bg-hover);
+  border-color: var(--fy-border-strong);
+  color: var(--fy-text-secondary);
+  opacity: 1;
+}
+
+.btn:focus-visible,
+.ui-segmented button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--fy-brand-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .ui-two-col { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px) {
+  .ui-segmented { grid-template-columns: 1fr; }
+  .ui-toolbar-end { margin-inline-start: 0; }
+  .ui-search-row { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .sidebar { transition: none; }
+}
